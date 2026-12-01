@@ -120,3 +120,18 @@ test('the interview app keeps its words', async ({ page }) => {
   await page.goto(PAGE);
   expect(await page.evaluate(() => window.__i18n.t('btn.startNew'))).toBe('Yeni cevaba başla');
 });
+
+test("travel: each language's own pattern chunks become the line's mk", async ({ page }) => {
+  await page.route('**/audio*.bin', (r) => r.abort());
+  await page.goto('travel.html');
+  const mk = async (store) => { await expect.poll(() => page.evaluate((k) => !!localStorage.getItem(k), store + 'answers/t1')).toBe(true);
+    return page.evaluate((k) => JSON.parse(localStorage.getItem(k)).lines.find((l) => l.id === 't1-02'), store + 'answers/t1'); };
+  const en = await mk('mt2:en:');
+  expect(en.mk).toEqual(['Thank you very much']); expect(en.mks).toBeUndefined();
+  await page.evaluate(() => localStorage.setItem('mt2:__tgt', 'es')); await page.reload();
+  expect((await mk('mt2:es:')).mk).toEqual(['Muchas gracias']);
+  await page.evaluate(() => localStorage.setItem('mt2:__tgt', 'fr')); await page.reload();
+  expect((await mk('mt2:fr:')).mk).toEqual(['Merci beaucoup']);
+  const fr1 = await page.evaluate(() => JSON.parse(localStorage.getItem('mt2:fr:answers/t1')).lines.find((l) => l.id === 't1-01'));
+  expect(fr1.mk).toBeUndefined(); // Bonjour: one word, no chunk
+});

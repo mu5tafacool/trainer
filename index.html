@@ -1619,11 +1619,16 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     out.lines = cl(res);
     return out;
   }
-  /* lines that change with the speaker's gender carry "<lang>~f" (Désolée); the chosen gender picks the form once, here */
+  /* a set for several target languages (travel) keeps each language's pattern chunks in mks {en: […], es: […]}: the target's
+     become the line's mk. Lines that change with the speaker's gender carry "<lang>~f" (Désolée): the chosen gender picks it. */
   function byGender(data) {
-    if (window.__i18n.gender() !== 'f') return data;
-    var d = cl(data), ans = d.answers || d;
-    Object.keys(ans).forEach(function (id) { (ans[id].lines || []).forEach(function (l) { if (l[TGT + '~f']) l[TGT] = l[TGT + '~f']; }); });
+    var fem = window.__i18n.gender() === 'f', d = cl(data), ans = d.answers || d;
+    Object.keys(ans).forEach(function (id) {
+      (ans[id].lines || []).forEach(function (l) {
+        if (fem && l[TGT + '~f']) l[TGT] = l[TGT + '~f'];
+        if (l.mks) { if (l.mks[TGT] && l.mks[TGT].length) l.mk = l.mks[TGT]; else delete l.mk; delete l.mks; }
+      });
+    });
     return d;
   }
   function applySeed(data) {
@@ -5019,11 +5024,11 @@ function modelOff(kind, note) {
 /* ---- Hızı ölç: how fast the meaning model is on this phone. Made-up sentence pairs only; the report holds the app
    version, the OS and browser version and timings — no sentences, no names. Only the timings of the last 20 real checks
    (milliseconds) are kept on the device, and only while the model is on. ---- */
-var APP_VER = 'mt-v88'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
+var APP_VER = 'mt-v89'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
 // shown as v0.NN while the core tasks are open; when they are done, main is merged and this becomes v1
 var APP_MAJOR = 0;
 function appVer() { return 'v' + APP_MAJOR + '.' + APP_VER.replace(/^mt-v/, ''); }
-var APP_BUILT = '2026-11-27 14:54'; // UTC, when this version was made (dev/tools/release.cjs)
+var APP_BUILT = '2026-12-01 12:36'; // UTC, when this version was made (dev/tools/release.cjs)
 /* Hızı ölç is hidden; opening the app once with #hiz shows it again (kept on this device until Gizle) */
 var SPEED_UI = I18N.store + '__speed_ui';
 function speedOn() { try { return localStorage.getItem(SPEED_UI) === '1'; } catch (e) { return false; } }

@@ -1,5 +1,5 @@
 {
- "v": "t1",
+ "v": "t2",
  "note": "Travel set (d26): generic travel phrases, public and unencrypted by the owner's choice (2026-11-27). Edit here, then run node dev/tools/travel.cjs; a text change bumps v.",
  "answers": {
   "t1": {
@@ -15,7 +15,15 @@
      "es": "Hola, buenos días.",
      "fr": "Bonjour.",
      "tier": "",
-     "intent": "Selam"
+     "intent": "Selam",
+     "mks": {
+      "en": [
+       "good morning"
+      ],
+      "es": [
+       "buenos días"
+      ]
+     }
     },
     {
      "id": "t1-02",
@@ -24,7 +32,18 @@
      "es": "Muchas gracias.",
      "fr": "Merci beaucoup.",
      "tier": "",
-     "intent": "Teşekkür"
+     "intent": "Teşekkür",
+     "mks": {
+      "en": [
+       "Thank you very much"
+      ],
+      "es": [
+       "Muchas gracias"
+      ],
+      "fr": [
+       "Merci beaucoup"
+      ]
+     }
     },
     {
      "id": "t1-03",
@@ -33,7 +52,20 @@
      "es": "Disculpe, tengo una pregunta.",
      "fr": "Excusez-moi, j'ai une question.",
      "tier": "",
-     "intent": "Dikkat çekme"
+     "intent": "Dikkat çekme",
+     "mks": {
+      "en": [
+       "Excuse me",
+       "I have a"
+      ],
+      "es": [
+       "tengo una"
+      ],
+      "fr": [
+       "Excusez-moi",
+       "j'ai une"
+      ]
+     }
     },
     {
      "id": "t1-04",
@@ -43,7 +75,19 @@
      "fr": "Désolé, je ne comprends pas.",
      "tier": "",
      "intent": "Anlamadım",
-     "fr~f": "Désolée, je ne comprends pas."
+     "fr~f": "Désolée, je ne comprends pas.",
+     "mks": {
+      "en": [
+       "I don't understand"
+      ],
+      "es": [
+       "Lo siento",
+       "no entiendo"
+      ],
+      "fr": [
+       "je ne comprends pas"
+      ]
+     }
     },
     {
      "id": "t1-05",
@@ -52,7 +96,21 @@
      "es": "¿Podría hablar un poco más despacio?",
      "fr": "Pourriez-vous parler un peu plus lentement ?",
      "tier": "",
-     "intent": "Rica"
+     "intent": "Rica",
+     "mks": {
+      "en": [
+       "Could you",
+       "a little more"
+      ],
+      "es": [
+       "¿Podría hablar",
+       "un poco más"
+      ],
+      "fr": [
+       "Pourriez-vous",
+       "un peu plus"
+      ]
+     }
     },
     {
      "id": "t1-06",
@@ -61,7 +119,18 @@
      "es": "¿Habla inglés?",
      "fr": "Parlez-vous anglais ?",
      "tier": "",
-     "intent": "Dil sorma"
+     "intent": "Dil sorma",
+     "mks": {
+      "en": [
+       "Do you speak"
+      ],
+      "es": [
+       "Habla inglés"
+      ],
+      "fr": [
+       "Parlez-vous"
+      ]
+     }
     },
     {
      "id": "t1-07",
@@ -70,7 +139,19 @@
      "es": "¿Podría escribirlo?",
      "fr": "Pourriez-vous l'écrire ?",
      "tier": "",
-     "intent": "Rica"
+     "intent": "Rica",
+     "mks": {
+      "en": [
+       "Could you",
+       "write that down"
+      ],
+      "es": [
+       "¿Podría escribirlo"
+      ],
+      "fr": [
+       "Pourriez-vous"
+      ]
+     }
     },
     {
      "id": "t1-08",
@@ -79,7 +160,21 @@
      "es": "Que tenga un buen día, hasta pronto.",
      "fr": "Bonne journée, à bientôt.",
      "tier": "",
-     "intent": "Veda"
+     "intent": "Veda",
+     "mks": {
+      "en": [
+       "Have a nice day",
+       "see you soon"
+      ],
+      "es": [
+       "Que tenga un buen día",
+       "hasta pronto"
+      ],
+      "fr": [
+       "Bonne journée",
+       "à bientôt"
+      ]
+     }
     }
    ]
   },
@@ -96,7 +191,18 @@
      "es": "¿Dónde está la facturación?",
      "fr": "Où est l'enregistrement ?",
      "tier": "",
-     "intent": "Yer sorma"
+     "intent": "Yer sorma",
+     "mks": {
+      "en": [
+       "Where is"
+      ],
+      "es": [
+       "¿Dónde está"
+      ],
+      "fr": [
+       "Où est"
+      ]
+     }
     },
     {
      "id": "t2-02",
@@ -105,7 +211,18 @@
      "es": "Tengo una maleta y un equipaje de mano.",
      "fr": "J'ai une valise et un bagage à main.",
      "tier": "",
-     "intent": "Bagaj"
+     "intent": "Bagaj",
+     "mks": {
+      "en": [
+       "I have one"
+      ],
+      "es": [
+       "Tengo una"
+      ],
+      "fr": [
+       "J'ai une"
+      ]
+     }
     },
     {
      "id": "t2-03",
@@ -114,7 +231,18 @@
      "es": "¿Podría darme un asiento de ventanilla?",
      "fr": "Pourrais-je avoir une place côté hublot ?",
      "tier": "",
-     "intent": "İstek"
+     "intent": "İstek",
+     "mks": {
+      "en": [
+       "Could I have a"
+      ],
+      "es": [
+       "¿Podría darme"
+      ],
+      "fr": [
+       "Pourrais-je avoir"
+      ]
+     }
     },
     {
      "id": "t2-04",
@@ -123,7 +251,18 @@
      "es": "¿Cuál es la puerta de embarque?",
      "fr": "Quelle est la porte d'embarquement ?",
      "tier": "",
-     "intent": "Kapı sorma"
+     "intent": "Kapı sorma",
+     "mks": {
+      "en": [
+       "Which gate"
+      ],
+      "es": [
+       "¿Cuál es la"
+      ],
+      "fr": [
+       "Quelle est la"
+      ]
+     }
     },
     {
      "id": "t2-05",
@@ -132,7 +271,18 @@
      "es": "Mi vuelo tiene retraso.",
      "fr": "Mon vol a du retard.",
      "tier": "",
-     "intent": "Sorun"
+     "intent": "Sorun",
+     "mks": {
+      "en": [
+       "My flight is delayed"
+      ],
+      "es": [
+       "tiene retraso"
+      ],
+      "fr": [
+       "a du retard"
+      ]
+     }
     },
     {
      "id": "t2-06",
@@ -141,7 +291,18 @@
      "es": "Mi maleta no ha llegado.",
      "fr": "Ma valise n'est pas arrivée.",
      "tier": "",
-     "intent": "Kayıp bagaj"
+     "intent": "Kayıp bagaj",
+     "mks": {
+      "en": [
+       "didn't arrive"
+      ],
+      "es": [
+       "no ha llegado"
+      ],
+      "fr": [
+       "n'est pas arrivée"
+      ]
+     }
     }
    ]
   },
@@ -158,7 +319,18 @@
      "es": "¿Dónde puedo comprar un billete?",
      "fr": "Où puis-je acheter un billet ?",
      "tier": "",
-     "intent": "Bilet"
+     "intent": "Bilet",
+     "mks": {
+      "en": [
+       "Where can I buy"
+      ],
+      "es": [
+       "¿Dónde puedo comprar"
+      ],
+      "fr": [
+       "Où puis-je acheter"
+      ]
+     }
     },
     {
      "id": "t3-02",
@@ -167,7 +339,18 @@
      "es": "¿Cómo puedo llegar al centro?",
      "fr": "Comment puis-je aller au centre-ville ?",
      "tier": "",
-     "intent": "Yol sorma"
+     "intent": "Yol sorma",
+     "mks": {
+      "en": [
+       "How can I get to"
+      ],
+      "es": [
+       "¿Cómo puedo llegar"
+      ],
+      "fr": [
+       "Comment puis-je aller"
+      ]
+     }
     },
     {
      "id": "t3-03",
@@ -176,7 +359,20 @@
      "es": "Un billete al centro, por favor.",
      "fr": "Un billet pour le centre-ville, s'il vous plaît.",
      "tier": "",
-     "intent": "İstek"
+     "intent": "İstek",
+     "mks": {
+      "en": [
+       "to the city center"
+      ],
+      "es": [
+       "al centro",
+       "por favor"
+      ],
+      "fr": [
+       "pour le centre-ville",
+       "s'il vous plaît"
+      ]
+     }
     },
     {
      "id": "t3-04",
@@ -185,7 +381,18 @@
      "es": "¿Este autobús va al aeropuerto?",
      "fr": "Est-ce que ce bus va à l'aéroport ?",
      "tier": "",
-     "intent": "Güzergâh"
+     "intent": "Güzergâh",
+     "mks": {
+      "en": [
+       "Does this bus go to"
+      ],
+      "es": [
+       "va al aeropuerto"
+      ],
+      "fr": [
+       "Est-ce que"
+      ]
+     }
     },
     {
      "id": "t3-05",
@@ -194,7 +401,18 @@
      "es": "¿Cuándo sale el próximo tren?",
      "fr": "À quelle heure est le prochain train ?",
      "tier": "",
-     "intent": "Saat"
+     "intent": "Saat",
+     "mks": {
+      "en": [
+       "When is the next"
+      ],
+      "es": [
+       "¿Cuándo sale el próximo"
+      ],
+      "fr": [
+       "À quelle heure est"
+      ]
+     }
     },
     {
      "id": "t3-06",
@@ -203,7 +421,18 @@
      "es": "Quisiera ir a esta dirección.",
      "fr": "Je voudrais aller à cette adresse.",
      "tier": "",
-     "intent": "Taksi"
+     "intent": "Taksi",
+     "mks": {
+      "en": [
+       "I'd like to go"
+      ],
+      "es": [
+       "Quisiera ir a"
+      ],
+      "fr": [
+       "Je voudrais aller"
+      ]
+     }
     }
    ]
   },
@@ -220,7 +449,18 @@
      "es": "¿Dónde está la estación?",
      "fr": "Où est la gare ?",
      "tier": "",
-     "intent": "Yer sorma"
+     "intent": "Yer sorma",
+     "mks": {
+      "en": [
+       "Where is the"
+      ],
+      "es": [
+       "¿Dónde está la"
+      ],
+      "fr": [
+       "Où est la"
+      ]
+     }
     },
     {
      "id": "t4-02",
@@ -229,7 +469,18 @@
      "es": "¿Cuánto se tarda a pie desde aquí?",
      "fr": "Combien de temps faut-il à pied d'ici ?",
      "tier": "",
-     "intent": "Süre"
+     "intent": "Süre",
+     "mks": {
+      "en": [
+       "How long does it take"
+      ],
+      "es": [
+       "¿Cuánto se tarda"
+      ],
+      "fr": [
+       "Combien de temps faut-il"
+      ]
+     }
     },
     {
      "id": "t4-03",
@@ -238,7 +489,18 @@
      "es": "¿Me lo puede mostrar en el mapa?",
      "fr": "Pouvez-vous me le montrer sur la carte ?",
      "tier": "",
-     "intent": "Rica"
+     "intent": "Rica",
+     "mks": {
+      "en": [
+       "Could you show me"
+      ],
+      "es": [
+       "¿Me lo puede mostrar"
+      ],
+      "fr": [
+       "Pouvez-vous me le montrer"
+      ]
+     }
     },
     {
      "id": "t4-04",
@@ -247,7 +509,21 @@
      "es": "Siga recto y luego gire a la izquierda.",
      "fr": "Allez tout droit, puis tournez à gauche.",
      "tier": "",
-     "intent": "Tarif"
+     "intent": "Tarif",
+     "mks": {
+      "en": [
+       "Go straight",
+       "turn left"
+      ],
+      "es": [
+       "Siga recto",
+       "gire a la izquierda"
+      ],
+      "fr": [
+       "Allez tout droit",
+       "tournez à gauche"
+      ]
+     }
     },
     {
      "id": "t4-05",
@@ -257,7 +533,18 @@
      "fr": "Je crois que je suis perdu.",
      "tier": "",
      "intent": "Sorun",
-     "fr~f": "Je crois que je suis perdue."
+     "fr~f": "Je crois que je suis perdue.",
+     "mks": {
+      "en": [
+       "I think I'm lost"
+      ],
+      "es": [
+       "me he perdido"
+      ],
+      "fr": [
+       "Je crois que"
+      ]
+     }
     }
    ]
   },
@@ -274,7 +561,18 @@
      "es": "Tengo una reserva para tres noches.",
      "fr": "J'ai une réservation pour trois nuits.",
      "tier": "",
-     "intent": "Giriş"
+     "intent": "Giriş",
+     "mks": {
+      "en": [
+       "I have a reservation"
+      ],
+      "es": [
+       "Tengo una reserva"
+      ],
+      "fr": [
+       "J'ai une réservation"
+      ]
+     }
     },
     {
      "id": "t5-02",
@@ -283,7 +581,18 @@
      "es": "¿Tiene una habitación libre?",
      "fr": "Avez-vous une chambre libre ?",
      "tier": "",
-     "intent": "Oda sorma"
+     "intent": "Oda sorma",
+     "mks": {
+      "en": [
+       "Do you have a"
+      ],
+      "es": [
+       "¿Tiene una"
+      ],
+      "fr": [
+       "Avez-vous une"
+      ]
+     }
     },
     {
      "id": "t5-03",
@@ -292,7 +601,18 @@
      "es": "¿Está incluido el desayuno?",
      "fr": "Le petit-déjeuner est-il compris ?",
      "tier": "",
-     "intent": "Fiyat"
+     "intent": "Fiyat",
+     "mks": {
+      "en": [
+       "Is breakfast included"
+      ],
+      "es": [
+       "¿Está incluido"
+      ],
+      "fr": [
+       "est-il compris"
+      ]
+     }
     },
     {
      "id": "t5-04",
@@ -301,7 +621,18 @@
      "es": "¿Cuál es la contraseña del wifi?",
      "fr": "Quel est le mot de passe du wifi ?",
      "tier": "",
-     "intent": "Bilgi"
+     "intent": "Bilgi",
+     "mks": {
+      "en": [
+       "What is the"
+      ],
+      "es": [
+       "¿Cuál es la"
+      ],
+      "fr": [
+       "Quel est le"
+      ]
+     }
     },
     {
      "id": "t5-05",
@@ -310,7 +641,18 @@
      "es": "El aire acondicionado de la habitación no funciona.",
      "fr": "La climatisation de la chambre ne marche pas.",
      "tier": "",
-     "intent": "Sorun"
+     "intent": "Sorun",
+     "mks": {
+      "en": [
+       "isn't working"
+      ],
+      "es": [
+       "no funciona"
+      ],
+      "fr": [
+       "ne marche pas"
+      ]
+     }
     },
     {
      "id": "t5-06",
@@ -319,7 +661,18 @@
      "es": "¿A qué hora es la salida?",
      "fr": "À quelle heure faut-il libérer la chambre ?",
      "tier": "",
-     "intent": "Saat"
+     "intent": "Saat",
+     "mks": {
+      "en": [
+       "What time is"
+      ],
+      "es": [
+       "¿A qué hora es"
+      ],
+      "fr": [
+       "À quelle heure"
+      ]
+     }
     }
    ]
   },
@@ -336,7 +689,20 @@
      "es": "Una mesa para dos, por favor.",
      "fr": "Une table pour deux, s'il vous plaît.",
      "tier": "",
-     "intent": "Masa"
+     "intent": "Masa",
+     "mks": {
+      "en": [
+       "A table for two"
+      ],
+      "es": [
+       "Una mesa para",
+       "por favor"
+      ],
+      "fr": [
+       "Une table pour",
+       "s'il vous plaît"
+      ]
+     }
     },
     {
      "id": "t6-02",
@@ -345,7 +711,20 @@
      "es": "¿Me trae la carta, por favor?",
      "fr": "Pourrais-je avoir la carte, s'il vous plaît ?",
      "tier": "",
-     "intent": "İstek"
+     "intent": "İstek",
+     "mks": {
+      "en": [
+       "Could I see the"
+      ],
+      "es": [
+       "¿Me trae",
+       "por favor"
+      ],
+      "fr": [
+       "Pourrais-je avoir",
+       "s'il vous plaît"
+      ]
+     }
     },
     {
      "id": "t6-03",
@@ -354,7 +733,18 @@
      "es": "¿Qué me recomienda?",
      "fr": "Que me conseillez-vous ?",
      "tier": "",
-     "intent": "Soru"
+     "intent": "Soru",
+     "mks": {
+      "en": [
+       "What would you recommend"
+      ],
+      "es": [
+       "¿Qué me recomienda"
+      ],
+      "fr": [
+       "Que me conseillez-vous"
+      ]
+     }
     },
     {
      "id": "t6-04",
@@ -363,7 +753,18 @@
      "es": "Tomaré esto, y un agua.",
      "fr": "Je vais prendre ceci, et de l'eau.",
      "tier": "",
-     "intent": "Sipariş"
+     "intent": "Sipariş",
+     "mks": {
+      "en": [
+       "I'll have this"
+      ],
+      "es": [
+       "Tomaré esto"
+      ],
+      "fr": [
+       "Je vais prendre"
+      ]
+     }
     },
     {
      "id": "t6-05",
@@ -372,7 +773,20 @@
      "es": "¿Me da dos cervezas, por favor?",
      "fr": "Pourrais-je avoir deux bières, s'il vous plaît ?",
      "tier": "",
-     "intent": "Sipariş"
+     "intent": "Sipariş",
+     "mks": {
+      "en": [
+       "Could I have"
+      ],
+      "es": [
+       "¿Me da",
+       "por favor"
+      ],
+      "fr": [
+       "Pourrais-je avoir",
+       "s'il vous plaît"
+      ]
+     }
     },
     {
      "id": "t6-06",
@@ -381,7 +795,18 @@
      "es": "Tengo alergia a los cacahuetes.",
      "fr": "Je suis allergique aux arachides.",
      "tier": "",
-     "intent": "Alerji"
+     "intent": "Alerji",
+     "mks": {
+      "en": [
+       "I'm allergic to"
+      ],
+      "es": [
+       "Tengo alergia a"
+      ],
+      "fr": [
+       "Je suis allergique"
+      ]
+     }
     },
     {
      "id": "t6-07",
@@ -390,7 +815,18 @@
      "es": "Estaba delicioso, gracias.",
      "fr": "C'était délicieux, merci.",
      "tier": "",
-     "intent": "Övgü"
+     "intent": "Övgü",
+     "mks": {
+      "en": [
+       "It was delicious"
+      ],
+      "es": [
+       "Estaba delicioso"
+      ],
+      "fr": [
+       "C'était délicieux"
+      ]
+     }
     },
     {
      "id": "t6-08",
@@ -399,7 +835,18 @@
      "es": "La cuenta, por favor.",
      "fr": "L'addition, s'il vous plaît.",
      "tier": "",
-     "intent": "Hesap"
+     "intent": "Hesap",
+     "mks": {
+      "en": [
+       "The check, please"
+      ],
+      "es": [
+       "La cuenta, por favor"
+      ],
+      "fr": [
+       "s'il vous plaît"
+      ]
+     }
     }
    ]
   },
@@ -416,7 +863,18 @@
      "es": "¿Cuánto cuesta esto?",
      "fr": "Combien ça coûte ?",
      "tier": "",
-     "intent": "Fiyat"
+     "intent": "Fiyat",
+     "mks": {
+      "en": [
+       "How much is"
+      ],
+      "es": [
+       "¿Cuánto cuesta"
+      ],
+      "fr": [
+       "Combien ça coûte"
+      ]
+     }
     },
     {
      "id": "t7-02",
@@ -425,7 +883,18 @@
      "es": "Solo estoy mirando, gracias.",
      "fr": "Je regarde seulement, merci.",
      "tier": "",
-     "intent": "Bakma"
+     "intent": "Bakma",
+     "mks": {
+      "en": [
+       "I'm just looking"
+      ],
+      "es": [
+       "Solo estoy mirando"
+      ],
+      "fr": [
+       "Je regarde seulement"
+      ]
+     }
     },
     {
      "id": "t7-03",
@@ -434,7 +903,20 @@
      "es": "¿Tiene una talla más grande?",
      "fr": "Avez-vous une taille plus grande ?",
      "tier": "",
-     "intent": "Beden"
+     "intent": "Beden",
+     "mks": {
+      "en": [
+       "Do you have a"
+      ],
+      "es": [
+       "¿Tiene una",
+       "más grande"
+      ],
+      "fr": [
+       "Avez-vous une",
+       "plus grande"
+      ]
+     }
     },
     {
      "id": "t7-04",
@@ -443,7 +925,18 @@
      "es": "¿Puedo pagar con tarjeta?",
      "fr": "Puis-je payer par carte ?",
      "tier": "",
-     "intent": "Ödeme"
+     "intent": "Ödeme",
+     "mks": {
+      "en": [
+       "Can I pay by"
+      ],
+      "es": [
+       "¿Puedo pagar con"
+      ],
+      "fr": [
+       "Puis-je payer par"
+      ]
+     }
     },
     {
      "id": "t7-05",
@@ -452,7 +945,20 @@
      "es": "¿Me da una bolsa, por favor?",
      "fr": "Pourrais-je avoir un sac, s'il vous plaît ?",
      "tier": "",
-     "intent": "İstek"
+     "intent": "İstek",
+     "mks": {
+      "en": [
+       "Could I have a"
+      ],
+      "es": [
+       "¿Me da una",
+       "por favor"
+      ],
+      "fr": [
+       "Pourrais-je avoir",
+       "s'il vous plaît"
+      ]
+     }
     }
    ]
   },
@@ -469,7 +975,18 @@
      "es": "¡Ayúdeme, por favor!",
      "fr": "Aidez-moi, s'il vous plaît !",
      "tier": "",
-     "intent": "Yardım"
+     "intent": "Yardım",
+     "mks": {
+      "en": [
+       "Please help me"
+      ],
+      "es": [
+       "¡Ayúdeme, por favor"
+      ],
+      "fr": [
+       "Aidez-moi"
+      ]
+     }
     },
     {
      "id": "t8-02",
@@ -478,7 +995,18 @@
      "es": "Necesito un médico.",
      "fr": "J'ai besoin d'un médecin.",
      "tier": "",
-     "intent": "Doktor"
+     "intent": "Doktor",
+     "mks": {
+      "en": [
+       "I need a"
+      ],
+      "es": [
+       "Necesito un"
+      ],
+      "fr": [
+       "J'ai besoin d'un"
+      ]
+     }
     },
     {
      "id": "t8-03",
@@ -487,7 +1015,20 @@
      "es": "¿Dónde está la farmacia más cercana?",
      "fr": "Où est la pharmacie la plus proche ?",
      "tier": "",
-     "intent": "Eczane"
+     "intent": "Eczane",
+     "mks": {
+      "en": [
+       "Where is the nearest"
+      ],
+      "es": [
+       "¿Dónde está la",
+       "más cercana"
+      ],
+      "fr": [
+       "Où est la",
+       "la plus proche"
+      ]
+     }
     },
     {
      "id": "t8-04",
@@ -496,7 +1037,18 @@
      "es": "He perdido mi cartera.",
      "fr": "J'ai perdu mon portefeuille.",
      "tier": "",
-     "intent": "Kayıp"
+     "intent": "Kayıp",
+     "mks": {
+      "en": [
+       "I lost my"
+      ],
+      "es": [
+       "He perdido mi"
+      ],
+      "fr": [
+       "J'ai perdu mon"
+      ]
+     }
     },
     {
      "id": "t8-05",
@@ -505,7 +1057,19 @@
      "es": "Llame a la policía, por favor.",
      "fr": "Appelez la police, s'il vous plaît.",
      "tier": "",
-     "intent": "Polis"
+     "intent": "Polis",
+     "mks": {
+      "en": [
+       "Please call the"
+      ],
+      "es": [
+       "Llame a la",
+       "por favor"
+      ],
+      "fr": [
+       "Appelez la"
+      ]
+     }
     }
    ]
   }
