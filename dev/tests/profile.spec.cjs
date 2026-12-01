@@ -135,3 +135,21 @@ test("travel: each language's own pattern chunks become the line's mk", async ({
   const fr1 = await page.evaluate(() => JSON.parse(localStorage.getItem('mt2:fr:answers/t1')).lines.find((l) => l.id === 't1-01'));
   expect(fr1.mk).toBeUndefined(); // Bonjour: one word, no chunk
 });
+
+test('travel: choosing a language or the speaker keeps Ayarlar open at the same place (d66, d67)', async ({ page }) => {
+  await travel(page);
+  await expect.poll(() => keys(page)).toContain('mt2:en:answers/t1');
+  await page.locator('nav.tabs [data-tab="settings"]').click();
+  const panel = page.locator('#app-panel');
+  await panel.scrollIntoViewIfNeeded();
+  const y0 = await page.evaluate(() => window.scrollY);
+  await Promise.all([page.waitForEvent('load'), panel.locator('[data-act="tgtSet"][data-l="fr"]').click()]);
+  await expect(panel.locator('[data-act="tgtSet"][aria-pressed="true"]')).toHaveText('Français');
+  await expect(panel).toBeInViewport();
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - y0)).toBeLessThan(80);
+  await Promise.all([page.waitForEvent('load'), panel.locator('[data-act="genderSet"][data-g="m"]').click()]);
+  await expect(panel.locator('[data-act="genderSet"][aria-pressed="true"]')).toHaveText('Erkek');
+  await expect(panel).toBeInViewport();
+  await page.reload(); // read once: a plain reload opens Bugün again
+  await expect(page.locator('#app-panel')).toHaveCount(0);
+});

@@ -5024,11 +5024,11 @@ function modelOff(kind, note) {
 /* ---- Hızı ölç: how fast the meaning model is on this phone. Made-up sentence pairs only; the report holds the app
    version, the OS and browser version and timings — no sentences, no names. Only the timings of the last 20 real checks
    (milliseconds) are kept on the device, and only while the model is on. ---- */
-var APP_VER = 'mt-v89'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
+var APP_VER = 'mt-v90'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
 // shown as v0.NN while the core tasks are open; when they are done, main is merged and this becomes v1
 var APP_MAJOR = 0;
 function appVer() { return 'v' + APP_MAJOR + '.' + APP_VER.replace(/^mt-v/, ''); }
-var APP_BUILT = '2026-12-01 12:36'; // UTC, when this version was made (dev/tools/release.cjs)
+var APP_BUILT = '2026-12-01 12:39'; // UTC, when this version was made (dev/tools/release.cjs)
 /* Hızı ölç is hidden; opening the app once with #hiz shows it again (kept on this device until Gizle) */
 var SPEED_UI = I18N.store + '__speed_ui';
 function speedOn() { try { return localStorage.getItem(SPEED_UI) === '1'; } catch (e) { return false; } }
@@ -5038,6 +5038,17 @@ function speedHash() {
   S.tab = 'settings'; if (typeof render === 'function') render();
 }
 window.addEventListener('hashchange', speedHash);
+/* d66, d67: a language or speaker choice reloads the page; come back to Ayarlar at the same place, not to Bugün.
+   Kept for this tab only (sessionStorage) and read once. */
+var BACK_KEY = I18N.app.store + '__back'; // the app's prefix, not the language's: the key must survive a language change
+function keepPlace() { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ tab: S.tab, y: window.scrollY || 0 })); } catch (e) {} }
+function backPlace() {
+  var b = null;
+  try { b = JSON.parse(sessionStorage.getItem(BACK_KEY) || 'null'); sessionStorage.removeItem(BACK_KEY); } catch (e) {}
+  if (!b || b.tab !== 'settings') return;
+  S.tab = 'settings'; S.backY = +b.y || 0;
+}
+function backScroll() { if (S.backY == null || S.tab !== 'settings') return; var y = S.backY; S.backY = null; try { window.scrollTo(0, y); } catch (e) {} }
 function versionLine() {
   var seedV = ''; try { seedV = (JSON.parse(localStorage.getItem(I18N.store + '__seed') || '{}').v) || ''; } catch (e) {}
   return '<p class="hint mono verline">' + tm('versionLine.surumUtc', { esc: esc(appVer()), esc2: esc(APP_BUILT), v: seedV ? ' ' + tm('versionLine.cumleler', { esc: esc(seedV) }) : '' }) + '</p>';
@@ -5322,8 +5333,8 @@ var ACT = {
   resetUndo: resetUndo,
   thinkSet: function (el) { U.settings.think = el.dataset.t; save('settings'); render(); },
   trFirstSet: function (el) { U.settings.srcFirst = el.dataset.t; save('settings'); render(); },
-  tgtSet: function (el) { if (el.dataset.l !== TGT) I18N.setTgt(el.dataset.l); },
-  genderSet: function (el) { if (el.dataset.g !== I18N.gender()) I18N.setGender(el.dataset.g); },
+  tgtSet: function (el) { if (el.dataset.l !== TGT) { keepPlace(); I18N.setTgt(el.dataset.l); } },
+  genderSet: function (el) { if (el.dataset.g !== I18N.gender()) { keepPlace(); I18N.setGender(el.dataset.g); } },
   repSet: function (el) { var n = +el.dataset.n; if (S.trackCfg.mode === 'A') U.settings.repA = n; else U.settings.repB = n; save('settings'); if (S.track) { trackStop(true); } render(); },
   trackPlay: function () { S.trackCfg.once = false; trackPlay(); },
   trackStop: function () { trackStop(); },
@@ -5476,6 +5487,7 @@ function init() {
     if (window.__LOCAL_AUDIO) window.__setLocalAudio(window.__LOCAL_AUDIO);
   }
   speedHash();
+  backPlace();
   render();
   var C = window.claude;
   if (!C || typeof C.use !== 'function') { S.dbState = 'none'; render(); return; }
@@ -5505,7 +5517,7 @@ function init() {
         S.answers = snap.docs.map(function (d) { var x = clone(d.data() || {}); x.id = d.id; x.lines = Array.isArray(x.lines) ? x.lines : []; return x; });
         schedulePrune();
         if (S.answers.length && !S.noSave) hardMap(); // first run of Zorlandıklarım: start from the schedule before anything changes it
-        softRender();
+        softRender(); backScroll();
       }, function () { toast(tm('init.baglantiKesildiSayfayiYenile')); });
       db.doc('kalip/list').onSnapshot(function (snap) { S.kalip = snap.exists ? ((snap.data() || {}).items || []) : []; if (S.tab === 'reh' || (S.sess && S.sess.type === 'kalip')) softRender(); }, function () { S.kalip = []; });
       if (!LOCAL) try {
