@@ -1,4 +1,4 @@
-const V = 'mt-v94';
+const V = 'mt-v95';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './travel.html', './travel.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
