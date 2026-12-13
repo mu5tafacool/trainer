@@ -155,7 +155,7 @@ test('Dinle: the status line is the shared one, with the step once and the secon
   await expect(line).toHaveText(/^Dinle ve oku · 1\//);
 });
 
-test('Prova 🎤: each line shows how much of it was said, and the total', async ({ page }) => {
+test('Prova 🎤: each line gets İyi / Zor / Tekrar and a percent, and the line score', async ({ page }) => {
   await boot(page);
   const { answers } = await seedOf();
   const aid = Object.keys(answers).find((id) => answers[id].lines.length >= 3);
@@ -171,5 +171,10 @@ test('Prova 🎤: each line shows how much of it was said, and the total', async
   await expect(cov.first()).toHaveText('%100');
   const rest = (await cov.allTextContents()).slice(1).map((t) => +t.slice(1));
   expect(Math.max(...rest)).toBeLessThan(100);
-  await expect(page.locator('.ctx').filter({ hasText: 'söylenen' })).toContainText(/söylenen %\d+/);
+  await expect(page.locator('.anslines li .lgr').first()).toHaveText('İyi');
+  await expect(page.locator('.anslines li .lgr').nth(1)).toHaveText('Tekrar');
+  await expect(page.locator('.ctx').filter({ hasText: 'satır puanı' })).toContainText(/satır puanı %\d+/);
+  // the score's colour uses the suggestion's band (rehBand): one line of 3+ said is under 50 → red, and Takıldım is suggested
+  await expect(page.locator('.ctx b.sc')).toHaveClass(/\blow\b/);
+  await expect(page.locator('[data-act="rehSave"].sugg')).toHaveAttribute('data-ok', '0');
 });

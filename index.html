@@ -327,6 +327,8 @@ li.line .tr { font-size: 14.5px; }
 .dres .extra b { color: var(--warn); font-weight: 600; }
 .grade.sugg, .btn.sugg { outline: 3px solid var(--accent); outline-offset: 2px; }
 .cov { font: 600 12px var(--mono); margin-inline-start: 6px; white-space: nowrap; }
+.lgr { font-size: 11px; font-weight: 600; margin-inline-start: 8px; padding: 1px 6px; border: 1px solid currentColor; border-radius: 9px; white-space: nowrap; }
+.lgr.ok { color: var(--ok); } .lgr.mid { color: var(--warn); } .lgr.low { color: var(--bad); }
 .tbar { height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; margin-top: 10px; }
 .tbar i { display: block; height: 100%; width: 0; background: var(--accent); }
 .tbar.over i { background: var(--warn); }
@@ -704,10 +706,13 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "renderRehSum.akici": "akıcı",
     "renderRehSum.takildi": "takıldı",
     "renderRehSum.ipucuyla": "· ipucuyla",
-    "renderRehSum.soylenen": "· söylenen %{stCov}",
+    "renderRehSum.soylenen": "· satır puanı %{stCov}",
     "renderRehSum.toplamKonusma": "Toplam konuşma: <span class=\"mono\">{mmss}</span>",
     "rehSugg.hedefSureAsildi": "hedef süre aşıldı",
-    "rehSugg.soylenen": "söylenen %{cov}",
+    "rehSugg.soylenen": "satır puanı %{cov}",
+    "rehLine.g0": "Tekrar",
+    "rehLine.g1": "Zor",
+    "rehLine.g2": "İyi",
     "renderRehSess.tur3Hedef": "· tur {round}/3 · hedef {mmss}",
     "renderRehSess.takipSorusu": "Takip sorusu",
     "renderRehSess.soru": "Soru",
@@ -724,9 +729,10 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "renderRehSess.sn": "(+{v} sn)",
     "renderRehSess.tur3Hedef2": "· tur {round}/3 · hedef {mmss}{v}",
     "renderRehSess.ipucuyla": "· ipucuyla",
-    "renderRehSess.soylenen": "<span>· söylenen",
+    "renderRehSess.soylenen": "<span>· satır puanı",
     "renderRehSess.sure": "<b>Süre</b><span class=\"mono\">{mmss}</span>{v}{v2}{v3}",
     "renderRehSess.kirmiziCizgiliSatirlarEzber": "Kırmızı çizgili satırlar ezber; kalanında ana fikir yeter.",
+    "renderRehSess.satirKontrolu": "Her satır kartla aynı kontrolden geçer: ezber kelime kelime, diğerleri terimlerle; sayı ve olumsuzluk ikisinde de sayılır. Satır puanı: İyi satırların oranı (Zor yarım).",
     "renderRehSess.soylediginMetin": "Söylediğin metin",
     "renderRehSess.turHedef": "{v}. tur · hedef {mmss}",
     "renderRehSess.takipSorusu2": "takip sorusu",
@@ -1159,7 +1165,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "helpPanel.kapsamBugunCalisilacaklarVadesi": "<b>Kapsam</b>: Bugün çalışılacaklar (vadesi gelenler; A ve B), öğrendiklerin, tümü, bir grup ya da tek cevap.",
     "helpPanel.calarkenOncekiDuraklatDevam": "Çalarken: <b>Önceki · Duraklat/Devam · Sonraki</b>; oturumu bitirmek için <b>Bitir</b>.",
     "helpPanel.kilitteCalVarsayilanAcik": "<b>Kilitte çal</b> (varsayılan açık): ekran kilitliyken de çalar; kilit ekranından ve kulaklıktan Önceki, Duraklat/Devam, Sonraki çalışır. Duraklattıktan sonra en az 5 dk kilit ekranından devam edebilirsin. Kapsamda hazır sesi olmayan cümle varsa (örneğin senin değiştirdiğin) ekran açık kalmalı.",
-    "helpPanel.kayitProvaYalnizcaYa": "<b>Kayıt</b>: prova yalnızca <b>{stuck}</b> ya da <b>{fluent}</b> ile kaydedilir (tarih, süreler, söylenen yüzde). Uygulama birini çerçeveyle önerir: hedef süreyi aştıysan ya da {:mic} ile cevabın yarısından azı söylendiyse Takıldım, %85 ve üstü süresinde söylendiyse Akıcıydı; karar senin. Kaydetmeden <b>{end}</b> düğmesine basarsan önce sorar.",
+    "helpPanel.kayitProvaYalnizcaYa": "<b>Kayıt</b>: prova yalnızca <b>{stuck}</b> ya da <b>{fluent}</b> ile kaydedilir (tarih, süreler, satır puanı). {:mic} ile söylediğin metin satırlara bölünür; her satır kartta Kontrol et ile aynı kurallarla İyi, Zor ya da Tekrar alır (ezber kelime kelime, diğerleri terimlerle). Satır puanı İyi satırların oranıdır, Zor yarım sayılır. Uygulama birini çerçeveyle önerir: hedef süreyi aştıysan ya da satır puanı %50'nin altındaysa Takıldım, %85 ve üstü süresindeyse Akıcıydı; karar senin. Kaydetmeden <b>{end}</b> düğmesine basarsan önce sorar.",
     "helpPanel.iskeletTuruCevapProvasi": "<b>İskelet turu</b> (Cevap provası, 1. tur): <b>Başla · önce iskelet</b> ile 20 sn içinde cevabın duraklarını sırayla, birkaç kelimeyle söyle; sonra durak listesi açılır, <b>Tam cevaba başla</b> ile asıl turu başlat. Süre tam cevapta başlar. İstemezsen <b>İskeletsiz başla</b>. Mülakat modunda yok.",
     "helpPanel.kalipOgrendiginSatirlarinKaliplariyla": "<b>Kalıp</b>: öğrendiğin satırların kalıplarıyla <b>yeni</b> cümle kur. Kartta kalıp, geldiği orijinal cümle ve {src.name} bir durum var; durumu o kalıpla {tgt.name} söyle. <b>Göster</b> bir örnek cümle açar ve çalar. {:mic} ile söylersen uygulama kalıbın sabit parçalarının (mavi) sırayla geçip geçmediğine bakar ve {built} ya da {notBuilt} önerir; karar senin. Kuramadıkların bir sonraki oturumda önce gelir, her kalıbın durumları sırayla değişir. Tekrar takvimine ve Zorlandıklarım'a dokunmaz.",
     "helpPanel.hizTestiTurkceyiGor": "<b>Hız testi</b>: {src.acc} gör, {tgt.possAcc} söyle, biter bitmez Göster. Hedef: doğru ve süresinde: kısa cümlede ~3–4 sn, uzun cümlede daha fazla. Yanlışlar bugünkü tekrara eklenir.",
@@ -2172,9 +2178,105 @@ function dictScore(ref, hyp) {
   words.forEach(function (w, k) { if (r.tot[k] && r.uhit[k] < r.tot[k]) miss.push(w.replace(/^[^\w']+|[^\w']+$/g, '')); });
   return { score: r.n ? Math.round(100 * r.hit / r.n) : 0, miss: miss, extra: r.extra };
 }
+/* Prova 🎤 (d71): the spoken text is split into lines — each spoken word goes to the line its words were matched to (in order,
+   longest common sequence); an unmatched word inside a line's span stays with it; one between lines (a connector like "and
+   then") goes to the nearest anlam line, never to an ezber line (it is not part of the memorized text) — and each piece is checked like the
+   card's "Kontrol et" (dictCheck3, rules only): ezber word by word, anlam by its terms; numbers and negation count for both.
+   A line said out of order (after a later line) is found by a second pass, dictReorder. A line not said is Tekrar.
+   score = share of İyi lines (Zor counts half). lines[k] = { g: 0 Tekrar / 1 Zor / 2 İyi, pct }. */
+/* dictation variants of one word for another (DICT_LEX, same word count: "pool request" → pull, request; "write" → right) */
+var dictVar = null;
+function dictVarMap() {
+  if (dictVar) return dictVar; dictVar = {};
+  Object.keys(DICT_LEX).forEach(function (key) {
+    var kt = wordToks(key);
+    DICT_LEX[key].forEach(function (v) { var vt = wordToks(v); if (vt.length === kt.length) vt.forEach(function (x, i) { if (x !== kt[i]) dictVar[x] = kt[i]; }); });
+  });
+  return dictVar;
+}
+/* tokens of the lines (R[k]) and of the spoken text (H; hw/he: the first and last spoken word of each token). A spoken token
+   becomes the line's word when it is a dictation variant of it, and two become one when the line has them joined (boot camp). */
+function dictToks(lines, words) {
+  var R = lines.map(function () { return []; }), set = {}, V = dictVarMap(), t = [], H = [], hw = [], he = [];
+  lines.forEach(function (l, k) { String(l[TGT]).split(/\s+/).forEach(function (w) { wordToks(w).forEach(function (x) { R[k].push(x); set[x] = 1; }); }); });
+  words.forEach(function (w, k) { wordToks(w).forEach(function (x) { t.push([V[x] && set[V[x]] && !set[x] ? V[x] : x, k]); }); });
+  for (var i = 0; i < t.length; i++) {
+    if (i + 1 < t.length && !set[t[i][0]] && set[t[i][0] + t[i + 1][0]]) { H.push(t[i][0] + t[i + 1][0]); hw.push(t[i][1]); he.push(t[i + 1][1]); i++; }
+    else { H.push(t[i][0]); hw.push(t[i][1]); he.push(t[i][1]); }
+  }
+  return { R: R, H: H, hw: hw, he: he };
+}
+/* owner line of every spoken word (-1: not counted) */
+function dictSegments(lines, words, T) {
+  var R = [], own = [], H = T.H, hw = T.hw, i, j;
+  T.R.forEach(function (t, k) { t.forEach(function (x) { R.push(x); own.push(k); }); });
+  var n = R.length, m = H.length, L = [];
+  for (i = 0; i <= n; i++) L.push(new Uint16Array(m + 1));
+  for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = tokEq(R[i], H[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  var at = words.map(function () { return -1; }); i = 0; j = 0;
+  while (i < n && j < m) {
+    if (tokEq(R[i], H[j]) && L[i][j] === L[i + 1][j + 1] + 1) { if (at[hw[j]] < 0) at[hw[j]] = own[i]; if (at[T.he[j]] < 0) at[T.he[j]] = own[i]; i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  return words.map(function (w, k) {
+    var g = at[k], p = k - 1, q = k + 1;
+    if (g < 0) {
+      while (p >= 0 && at[p] < 0) p--;
+      while (q < words.length && at[q] < 0) q++;
+      var lp = p >= 0 ? at[p] : -1, lq = q < words.length ? at[q] : -1;
+      if (lp >= 0 && lp === lq) g = lp;
+      else (k - p <= q - k ? [lp, lq] : [lq, lp]).some(function (c) { if (c >= 0 && lines[c].tier !== 'ezber') { g = c; return true; } });
+    }
+    return g;
+  });
+}
+/* the spoken window that best matches one line, anywhere in the text (local alignment: a word of 3+ letters +4, a short one +2,
+   an extra spoken word -1, a word of the line skipped or said wrong -2). Returns [first word, last word, content words matched] or null. */
+function dictWindow(ref, H, hw, he) {
+  var n = ref.length, m = H.length, S = [], i, j, best = 0, bi = 0, bj = 0;
+  if (!n || !m) return null;
+  var sc = function (x) { return x.length >= 3 ? 4 : 2; };
+  for (i = 0; i <= n; i++) S.push(new Int16Array(m + 1));
+  for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) {
+    var v = Math.max(0, S[i - 1][j] - 2, S[i][j - 1] - 1, tokEq(ref[i - 1], H[j - 1]) ? S[i - 1][j - 1] + sc(ref[i - 1]) : S[i - 1][j - 1] - 2);
+    S[i][j] = v; if (v > best) { best = v; bi = i; bj = j; }
+  }
+  if (!best) return null;
+  var hit = 0, j0 = bj; i = bi; j = bj;
+  while (i > 0 && j > 0 && S[i][j] > 0) {
+    if (tokEq(ref[i - 1], H[j - 1]) && S[i][j] === S[i - 1][j - 1] + sc(ref[i - 1])) { if (ref[i - 1].length >= 3) hit++; j0 = j; i--; j--; }
+    else if (S[i][j] === S[i - 1][j] - 2) i--;
+    else if (S[i][j] === S[i][j - 1] - 1) j--;
+    else { j0 = j; i--; j--; }
+  }
+  return [hw[j0 - 1], he[bj - 1], hit];
+}
+function dictCheckSeg(l, words, own, k) {
+  var t = words.filter(function (w, x) { return own[x] === k; }).join(' ');
+  if (!t) return { g: 0, pct: 0 };
+  var d = dictCheck3(l, t, null);
+  return { g: d.grade, pct: d.tier === 'ezber' ? d.score : d.cov };
+}
+/* second pass: a line not İyi takes the spoken window that matches it best, if that window has 3+ of its content words
+   and the move raises the grades of the lines it touches (İyi 2, Zor 1, Tekrar 0) — or keeps them and raises their percents */
+function dictReorder(lines, words, own, res, T) {
+  lines.forEach(function (l, k) {
+    if (res[k].g === 2) return;
+    var w = dictWindow(T.R[k], T.H, T.hw, T.he); if (!w || w[2] < 3) return;
+    var nown = own.slice(), hit = {}; hit[k] = 1;
+    for (var x = w[0]; x <= w[1]; x++) { if (nown[x] >= 0) hit[nown[x]] = 1; nown[x] = k; }
+    var ks = Object.keys(hit).map(Number), before = 0, after = 0, nres = {};
+    ks.forEach(function (c) { before += 1000 * res[c].g + res[c].pct; nres[c] = dictCheckSeg(lines[c], words, nown, c); after += 1000 * nres[c].g + nres[c].pct; });
+    if (after > before) { for (var y = 0; y < own.length; y++) own[y] = nown[y]; ks.forEach(function (c) { res[c] = nres[c]; }); }
+  });
+}
 function dictCover(lines, hyp) {
-  var r = alignUnits(lines.map(function (l) { return l[TGT]; }), hyp);
-  return { score: r.n ? Math.round(100 * r.hit / r.n) : 0, lines: r.tot.map(function (t, k) { return t ? Math.round(100 * r.uhit[k] / t) : 100; }) };
+  var words = String(hyp || '').split(/\s+/).filter(Boolean), T = dictToks(lines, words), own = dictSegments(lines, words, T);
+  var res = lines.map(function (l, k) { return dictCheckSeg(l, words, own, k); });
+  dictReorder(lines, words, own, res, T);
+  var sum = res.reduce(function (a, r) { return a + r.g / 2; }, 0);
+  return { score: lines.length ? Math.round(100 * sum / lines.length) : 0, lines: res,
+    segs: lines.map(function (l, k) { return words.filter(function (w, x) { return own[x] === k; }).join(' '); }) };
 }
 function dictOn() { return U.settings.dict !== false; }
 function dictBox(s, okAct) {
@@ -2696,7 +2798,11 @@ var DICT_LEX = {
   Selenium: ['selena um', 'salinium'], Laravel: ['lara vel', 'lara well', 'laravelle'], Redux: ['re dux', 'reducks'], Azure: ['asher', 'ashore'],
   'Azure DevOps': ['azure dev ops', 'asher dev ops'], 'Claude Code': ['cloud code', 'clod code'], Kanban: ['can ban', 'conban'], Shopify: ['shop if i'],
   BasePage: ['base page'], getByLabel: ['get by label'], getByRole: ['get by role'], getByTestId: ['get by test id'], idempotency: ['idem potency', 'item potency'],
-  flaky: ['flakey'], fixtures: ['fixers']
+  flaky: ['flakey'], fixtures: ['fixers'], 'pull request': ['pool request'], 'pull requests': ['pool requests'], Java: ['jawa', 'jabba'], Jest: ['just'], bootcamp: ['boot camp'],
+  // same sound, another spelling: a dictation slip, not a pronunciation one (only used when the line has the word)
+  right: ['write'], rows: ['rose'], suite: ['sweet'], suites: ['sweets'], there: ['their'], their: ['there'],
+  // short i / long ii pairs dictation mixes up (ship – sheep)
+  ship: ['sheep'], list: ['least'], still: ['steal'], it: ['eat'], team: ['tim'], keep: ['kip'], seen: ['sin']
 };
 var dictPrep = {}, dictNames = null, dictNamesN = -1;
 // Proper names come from the answer set itself (words capitalized mid-sentence anywhere, or letter+digit codes); none in code.
@@ -3964,12 +4070,14 @@ function renderRehSum() {
   return h + '</ul><p class="sub" style="margin-bottom:14px">' + tm('renderRehSum.toplamKonusma', { mmss: mmss(tot) }) + '</p><button class="btn primary wide" data-act="rehHome">' + lab('toReh') + '</button>';
 }
 /* Takıldım / Akıcıydı suggestion after a round (the choice stays yours): over the round's target time or under half of the
-   answer said (🎤) → Takıldım; 85%+ said and within the target → Akıcıydı; otherwise none. Pauses themselves are not measured. */
+   line score (🎤, dictCover: İyi lines, Zor half) → Takıldım; 85%+ and within the target → Akıcıydı; otherwise none. Pauses themselves are not measured. */
+/* one band for the Prova line score, used by the suggestion and by the colour: 0 under 50 (Takıldım, red), 2 at 85+ (Akıcıydı, green), 1 between (no suggestion, yellow). GCLS: the colour of a grade 0/1/2, the same for the line chips. */
+var REH_BAND = { stuck: 50, fluent: 85 }, GCLS = ['low', 'mid', 'ok'];
+function rehBand(p) { return p < REH_BAND.stuck ? 0 : p >= REH_BAND.fluent ? 2 : 1; }
 function rehSugg(s) {
   var cov = s.cov ? s.cov.score : null, over = !!(s.target && s.ms > s.target);
   if (over) return { g: 0, why: tm('rehSugg.hedefSureAsildi') };
-  if (cov != null && cov < 50) return { g: 0, why: tm('rehSugg.soylenen', { cov: cov }) };
-  if (cov != null && cov >= 85) return { g: 2, why: tm('rehSugg.soylenen', { cov: cov }) };
+  if (cov != null && rehBand(cov) !== 1) return { g: rehBand(cov), why: tm('rehSugg.soylenen', { cov: cov }) };
   return { g: -1, why: '' };
 }
 function renderRehSess() {
@@ -3997,7 +4105,7 @@ function renderRehSess() {
   var times = s.times.concat([s.ms]), over = s.target ? s.ms - s.target : 0, rs = rehSugg(s);
   // Bitir on an unsaved result asks first (the round is saved only with Takıldım / Akıcıydı)
   if (s.leaveAsk) h += '<div class="confirm leave"><p>' + tm('renderRehSess.buProvaHenuzKaydedilmedi') + ' ' + tx(tm('renderRehSess.yaDa')) + ' ' + tm('renderRehSess.dugmesineBas') + '</p><div class="row"><button class="btn" data-act="rehLeaveNo">' + lab('cancel') + '</button><button class="btn" data-act="rehLeave">' + tm('renderRehSess.kaydetmedenCik') + '</button></div></div>';
-  h += '<article class="icard"><div class="ctx">' + tm('renderRehSess.sure', { mmss: mmss(s.ms), v: s.round > 1 ? '<span>' + tm('renderRehSess.tur3Hedef2', { round: s.round, mmss: mmss(s.target), v: over > 0 ? ' ' + tm('renderRehSess.sn', { v: Math.round(over / 1000) }) : ' ✓' }) + '</span>' : '', v2: s.hint ? ('<span>' + tm('renderRehSess.ipucuyla') + '</span>') : '', v3: s.cov ? tm('renderRehSess.soylenen') + ' <b class="sc ' + scoreCls(s.cov.score) + '">%' + s.cov.score + '</b></span>' : '' }) + '</div>' + (times.length > 1 ? '<p class="rounds">' + times.map(mmss).join(' → ') + '</p>' : '') + '<p class="q" style="font-weight:600">' + codeHtml(a) + esc(a.q) + '</p><ol class="anslines">' + a.lines.map(function (l, k) { var cv = s.cov ? s.cov.lines[k] : null; return '<li class="' + esc(l.tier) + '">' + (intentOn() && l.intent ? '<span class="ilab">' + esc(l.intent) + '</span>' : '') + esc(l[TGT]) + (cv != null ? '<span class="cov ' + scoreCls(cv) + '">%' + cv + '</span>' : '') + '</li>'; }).join('') + '</ol><p class="hint">' + tm('renderRehSess.kirmiziCizgiliSatirlarEzber') + '</p>' + (s.cov && s.dictText ? '<details class="said"><summary>' + tm('renderRehSess.soylediginMetin') + '</summary><p>' + esc(s.dictText) + '</p></details>' : '') + infoHtml(a, ['key', 'notes'], 'flat') + '</article>';
+  h += '<article class="icard"><div class="ctx">' + tm('renderRehSess.sure', { mmss: mmss(s.ms), v: s.round > 1 ? '<span>' + tm('renderRehSess.tur3Hedef2', { round: s.round, mmss: mmss(s.target), v: over > 0 ? ' ' + tm('renderRehSess.sn', { v: Math.round(over / 1000) }) : ' ✓' }) + '</span>' : '', v2: s.hint ? ('<span>' + tm('renderRehSess.ipucuyla') + '</span>') : '', v3: s.cov ? tm('renderRehSess.soylenen') + ' <b class="sc ' + GCLS[rehBand(s.cov.score)] + '">%' + s.cov.score + '</b></span>' : '' }) + '</div>' + (times.length > 1 ? '<p class="rounds">' + times.map(mmss).join(' → ') + '</p>' : '') + '<p class="q" style="font-weight:600">' + codeHtml(a) + esc(a.q) + '</p><ol class="anslines">' + a.lines.map(function (l, k) { var cv = s.cov ? s.cov.lines[k] : null, gc = cv ? GCLS[cv.g] : ''; return '<li class="' + esc(l.tier) + '">' + (intentOn() && l.intent ? '<span class="ilab">' + esc(l.intent) + '</span>' : '') + esc(l[TGT]) + (cv ? '<span class="lgr ' + gc + '">' + [tm('rehLine.g0'), tm('rehLine.g1'), tm('rehLine.g2')][cv.g] + '</span><span class="cov ' + gc + '">%' + cv.pct + '</span>' : '') + '</li>'; }).join('') + '</ol><p class="hint">' + tm('renderRehSess.kirmiziCizgiliSatirlarEzber') + (s.cov ? ' ' + tm('renderRehSess.satirKontrolu') : '') + '</p>' + (s.cov && s.dictText ? '<details class="said"><summary>' + tm('renderRehSess.soylediginMetin') + '</summary><p>' + esc(s.dictText) + '</p></details>' : '') + infoHtml(a, ['key', 'notes'], 'flat') + '</article>';
   if (s.round < 3) h += '<button class="btn ghost wide" data-act="rehRound" style="margin-bottom:10px">' + lab('round', tm('renderRehSess.turHedef', { v: s.round + 1, mmss: mmss(roundTarget(a, s.round === 1 ? s.ms : s.times[0], s.round + 1)) })) + '</button>';
   var nx = peekNext(s);
   if (nx) h += '<p class="hint" style="margin-bottom:8px">' + tm('renderRehSess.sonra', { v: s.chain.kind === 'mock' ? 'soru' : tm('renderRehSess.takipSorusu2'), esc: esc(nx.q) }) + '</p>';
@@ -5024,11 +5132,11 @@ function modelOff(kind, note) {
 /* ---- Hızı ölç: how fast the meaning model is on this phone. Made-up sentence pairs only; the report holds the app
    version, the OS and browser version and timings — no sentences, no names. Only the timings of the last 20 real checks
    (milliseconds) are kept on the device, and only while the model is on. ---- */
-var APP_VER = 'mt-v95'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
+var APP_VER = 'mt-v96'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
 // shown as v0.NN while the core tasks are open; when they are done, main is merged and this becomes v1
 var APP_MAJOR = 0;
 function appVer() { return 'v' + APP_MAJOR + '.' + APP_VER.replace(/^mt-v/, ''); }
-var APP_BUILT = '2026-12-10 19:03'; // UTC, when this version was made (dev/tools/release.cjs)
+var APP_BUILT = '2026-12-13 22:48'; // UTC, when this version was made (dev/tools/release.cjs)
 /* Hızı ölç is hidden; opening the app once with #hiz shows it again (kept on this device until Gizle) */
 var SPEED_UI = I18N.store + '__speed_ui';
 function speedOn() { try { return localStorage.getItem(SPEED_UI) === '1'; } catch (e) { return false; } }

@@ -46,7 +46,7 @@ test('suggestion: under half said → Takıldım; all said → Akıcıydı; no �
   await page.locator('[data-act="openReh"][data-id="' + aid + '"]').first().click();
   await round(page, 30000, a.lines[0].en);
   await expect(sugg(page)).toHaveAttribute('data-ok', '0');
-  await expect(page.locator('p.hint', { hasText: 'Çerçeveli düğme öneri (söylenen %' })).toBeVisible();
+  await expect(page.locator('p.hint', { hasText: 'Çerçeveli düğme öneri (satır puanı %' })).toBeVisible();
   await page.locator('[data-act="rehRound"]').click();
   await round(page, 20000, a.lines.map((l) => l.en).join(' '));
   await expect(sugg(page)).toHaveAttribute('data-ok', '1');
