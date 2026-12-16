@@ -3,6 +3,8 @@
 //
 //   TRAINER_PASS=... KOKORO_DIR=<folder with kokoro-v1.0.onnx + voices-v1.0.bin> node dev/tools/voices.cjs [--dry] [--langs=en,tr]
 //   [--redo=audio-<hash>.bin]  voice that pack's texts again (selected languages) into a new pack that replaces them
+//   [--prune]  afterwards, drop clips no line, question or Kalıp uses any more: every pack holding such a clip is replaced by
+//              one new pack with its clips still in use (the app then deletes the old packs' clips on the phone)
 //
 // Turkish uses the Mac's system voice. Before making any Turkish clip, a known-good shipped clip (TR_REF, made with
 // Turkish Siri Voice 2) is voiced again and the lengths are compared; if the voice is a different one, nothing is made.
@@ -33,7 +35,7 @@ const ENGINES = {
   say: () => process.platform === 'darwin' && has('say') && has('afconvert'),
 };
 
-const TR_REF = process.env.TR_REF || 'disagree-02.tr'; // shipped in audio-fc1fce8096.bin, made with Turkish Siri Voice 2
+const TR_REF = process.env.TR_REF || 'disagree-02.tr'; // a shipped clip made with Turkish Siri Voice 2 (first shipped in audio-fc1fce8096.bin)
 async function readPacks(html, key) {
   const meta = JSON.parse(html.match(/<script id="audio-meta" type="application\/json">([\s\S]*?)<\/script>/)[1]);
   const have = new Set(), byPack = {}, clip = {};
@@ -41,7 +43,7 @@ async function readPacks(html, key) {
     const buf = fs.readFileSync(path.join(ROOT, p.file));
     const pt = Buffer.from(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(0, 12) }, key, buf.subarray(12)));
     const hl = pt.readUInt32BE(0), items = JSON.parse(pt.subarray(4, 4 + hl).toString()).items;
-    byPack[p.file] = items.map((it) => ({ k: it.k, text: it.text }));
+    byPack[p.file] = items.map((it) => ({ k: it.k, text: it.text, buf: pt.subarray(4 + hl + it.off, 4 + hl + it.off + it.len) }));
     items.forEach((it) => { have.add(it.k.split('.').pop() + '|' + it.text); clip[it.k] = { text: it.text, buf: pt.subarray(4 + hl + it.off, 4 + hl + it.off + it.len) }; });
   }
   return { have, byPack, clip };
@@ -101,6 +103,56 @@ function voiceSay(jobs, dir) {
   });
 }
 
+// every text the app plays, once, with a stable key: "lang|text" → { k, lang, text }
+function textsInUse(data) {
+  const used = {}, add = (k, lang, text) => { if (text && !used[lang + '|' + text]) used[lang + '|' + text] = { k, lang, text }; };
+  Object.entries(answersOf(data)).forEach(([aid, a]) => Object.keys(LANGS).forEach((lang) => {
+    const L = LANGS[lang];
+    if (L.question) add('q-' + aid + '.' + lang, lang, a[L.question]);
+    (a.lines || []).forEach((l) => add(l.id + '.' + lang, lang, l[L.line]));
+  }));
+  // Prova → Kalıp (seed v11+): the Turkish situation (read when the card opens) and the English example (played on Göster)
+  (data.kalip || []).forEach((k) => (k.durum || []).forEach((d, i) => Object.keys(LANGS).forEach((lang) => {
+    add('kp-' + k.id + '-' + i + '.' + lang, lang, lang === 'en' ? d.ex : lang === 'tr' ? d.tr : null);
+  })));
+  return used;
+}
+// packs that hold a clip no text uses any more
+function staleOf(packs, used) {
+  const files = [];
+  let clips = 0;
+  Object.entries(packs.byPack).forEach(([file, items]) => {
+    const n = items.filter((it) => !used[it.k.split('.').pop() + '|' + it.text]).length;
+    if (n) { files.push(file); clips += n; }
+  });
+  return { files, clips };
+}
+// replace every pack that holds an unused clip by one pack of its clips still in use (none kept twice)
+async function pruneUnused(pass, data) {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const packs = await readPacks(html, await seedKey(html, pass)), used = textsInUse(data), st = staleOf(packs, used);
+  if (!st.files.length) { console.log('prune: nothing unused'); return; }
+  const kept = new Set();
+  Object.entries(packs.byPack).forEach(([file, items]) => { if (!st.files.includes(file)) items.forEach((it) => kept.add(it.k.split('.').pop() + '|' + it.text)); });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prune-'));
+  try {
+    const items = [];
+    st.files.forEach((file) => packs.byPack[file].forEach((it) => {
+      const t = it.k.split('.').pop() + '|' + it.text;
+      if (!used[t] || kept.has(t)) return;
+      kept.add(t);
+      const f = path.join(dir, items.length + '.mp3'); fs.writeFileSync(f, it.buf);
+      items.push({ k: it.k, text: it.text, file: f });
+    }));
+    const manifest = path.join(dir, 'manifest.json');
+    fs.writeFileSync(manifest, JSON.stringify({ items, replace: st.files }));
+    execFileSync('node', [path.join(__dirname, 'audio-pack.cjs'), manifest], { stdio: 'inherit', env: process.env });
+    console.log('prune:', st.clips, 'unused clips dropped;', st.files.length, 'pack(s) replaced by one with', items.length, 'clips');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 (async () => {
   const pass = process.env.TRAINER_PASS;
   if (!pass) throw new Error('TRAINER_PASS is not set');
@@ -114,23 +166,16 @@ function voiceSay(jobs, dir) {
   // with --redo, that pack's texts count as missing so they are voiced again (same keys → the new pack replaces them)
   const have = redo ? new Set([...packs.have].filter((t) => !packs.byPack[redo].some((it) => it.k.split('.').pop() + '|' + it.text === t))) : packs.have;
 
-  // every text in use, once, with a stable key
-  const want = {};
-  Object.entries(answersOf(data)).forEach(([aid, a]) => Object.keys(LANGS).forEach((lang) => {
-    const L = LANGS[lang], add = (k, text) => { if (text && !have.has(lang + '|' + text) && !want[lang + '|' + text]) want[lang + '|' + text] = { k, lang, text }; };
-    if (L.question) add('q-' + aid + '.' + lang, a[L.question]);
-    (a.lines || []).forEach((l) => add(l.id + '.' + lang, l[L.line]));
-  }));
-  // Prova → Kalıp (seed v11+): the Turkish situation (read when the card opens) and the English example (played on Göster)
-  (data.kalip || []).forEach((k) => (k.durum || []).forEach((d, i) => Object.keys(LANGS).forEach((lang) => {
-    const text = lang === 'en' ? d.ex : lang === 'tr' ? d.tr : null;
-    if (text && !have.has(lang + '|' + text) && !want[lang + '|' + text]) want[lang + '|' + text] = { k: 'kp-' + k.id + '-' + i + '.' + lang, lang, text };
-  })));
+  const used = textsInUse(data), want = {};
+  Object.keys(used).forEach((t) => { if (!have.has(t)) want[t] = used[t]; });
   const jobs = Object.values(want).filter((j) => !only.length || only.includes(j.lang));
   const byLang = {};
   jobs.forEach((j) => { (byLang[j.lang] = byLang[j.lang] || []).push(j); });
   Object.keys(LANGS).forEach((lang) => console.log(lang + ':', (byLang[lang] || []).length, 'missing', ENGINES[LANGS[lang].engine]() ? '' : '(engine not available here: ' + LANGS[lang].engine + ')'));
-  if (dry || !jobs.length) return;
+  const prune = process.argv.includes('--prune');
+  if (prune || dry) console.log('unused clips:', staleOf(packs, used).clips, 'in', staleOf(packs, used).files.length, 'pack(s)');
+  if (dry) return;
+  if (!jobs.length) { if (prune) await pruneUnused(pass, data); return; }
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voices-'));
   const done = [], waiting = [];
@@ -151,4 +196,5 @@ function voiceSay(jobs, dir) {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+  if (prune) await pruneUnused(pass, data);
 })().catch((e) => { console.error(e.message); process.exit(1); });

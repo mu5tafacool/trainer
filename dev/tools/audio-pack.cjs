@@ -4,6 +4,7 @@
 // k = "<line id>.<en|tr>", text = the line's exact en/tr text (the app looks clips up by "lang|text").
 // Usage: TRAINER_PASS=... node dev/tools/audio-pack.cjs <manifest.json>
 //   manifest: { "items": [{ "k": "id.en", "text": "...", "file": "/path/clip.mp3" }, ...] }  (keep it out of the repo)
+//   optional "replace": ["audio-<hash>.bin", ...]: those packs leave audio-meta and their files are deleted (voices.cjs --prune)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -29,6 +30,18 @@ async function seedKey(html, pass) {
   const html = fs.readFileSync(file, 'utf8');
   const meta = JSON.parse(html.match(META_RE)[1]);
   const key = await seedKey(html, pass);
+  const replace = manifest.replace || [];
+  replace.forEach((f) => { if (!meta.packs.some((p) => p.file === f)) throw new Error(f + ' is not a shipped pack'); });
+  const finish = (added) => {
+    meta.packs = meta.packs.filter((p) => !replace.includes(p.file));
+    if (added) meta.packs.push(added);
+    meta.n = meta.packs.reduce((n, p) => n + p.n, 0);
+    meta.v = 'a-' + createHash('sha256').update(meta.packs.map((p) => p.v).join(',')).digest('hex').slice(0, 10);
+    fs.writeFileSync(file, html.replace(META_RE, () => '<script id="audio-meta" type="application/json">' + JSON.stringify(meta) + '</script>'));
+    replace.forEach((f) => fs.rmSync(path.join(ROOT, f)));
+    if (replace.length) console.log('removed', replace.length, 'pack(s):', replace.join(' '));
+  };
+  if (!manifest.items.length) { if (!replace.length) throw new Error('no items'); finish(null); console.log('audio-meta', meta.v, 'packs', meta.packs.length, 'n', meta.n); return; }
 
   const bufs = [], items = [];
   let off = 0;
@@ -55,9 +68,6 @@ async function seedKey(html, pass) {
   const hl = pt.readUInt32BE(0), hb = JSON.parse(pt.subarray(4, 4 + hl).toString());
   hb.items.forEach((it, i) => { if (!pt.subarray(4 + hl + it.off, 4 + hl + it.off + it.len).equals(bufs[i])) throw new Error('round trip failed at ' + it.k); });
 
-  meta.packs.push({ file: name, v: 'p-' + h, n: items.length });
-  meta.n = meta.packs.reduce((n, p) => n + p.n, 0);
-  meta.v = 'a-' + createHash('sha256').update(meta.packs.map((p) => p.v).join(',')).digest('hex').slice(0, 10);
-  fs.writeFileSync(file, html.replace(META_RE, () => '<script id="audio-meta" type="application/json">' + JSON.stringify(meta) + '</script>'));
+  finish({ file: name, v: 'p-' + h, n: items.length });
   console.log(name, items.length, 'clips,', back.length, 'bytes; audio-meta', meta.v, 'packs', meta.packs.length, 'n', meta.n);
 })().catch((e) => { console.error(e.message); process.exit(1); });
