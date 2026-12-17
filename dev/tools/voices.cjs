@@ -117,21 +117,26 @@ function textsInUse(data) {
   })));
   return used;
 }
-// packs that hold a clip no text uses any more
+// packs worth replacing: they hold clips no text uses any more, and those clips are at least a fifth of the pack's
+// bytes or the pack is under 1 MB. A big pack with a few unused clips stays: replacing it makes every phone download
+// it again. Its unused clips go once they add up. clips/files: what would be dropped now; left: unused clips kept.
+const PRUNE_SHARE = 0.2, PRUNE_SMALL = 1 << 20;
 function staleOf(packs, used) {
   const files = [];
-  let clips = 0;
+  let clips = 0, left = 0;
   Object.entries(packs.byPack).forEach(([file, items]) => {
-    const n = items.filter((it) => !used[it.k.split('.').pop() + '|' + it.text]).length;
-    if (n) { files.push(file); clips += n; }
+    const dead = items.filter((it) => !used[it.k.split('.').pop() + '|' + it.text]);
+    if (!dead.length) return;
+    const bytes = items.reduce((n, it) => n + it.buf.length, 0), deadBytes = dead.reduce((n, it) => n + it.buf.length, 0);
+    if (deadBytes >= PRUNE_SHARE * bytes || bytes < PRUNE_SMALL) { files.push(file); clips += dead.length; } else left += dead.length;
   });
-  return { files, clips };
+  return { files, clips, left };
 }
 // replace every pack that holds an unused clip by one pack of its clips still in use (none kept twice)
 async function pruneUnused(pass, data) {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const packs = await readPacks(html, await seedKey(html, pass)), used = textsInUse(data), st = staleOf(packs, used);
-  if (!st.files.length) { console.log('prune: nothing unused'); return; }
+  if (!st.files.length) { console.log('prune: nothing to drop' + (st.left ? ' (' + st.left + ' unused clips wait in big packs)' : '')); return; }
   const kept = new Set();
   Object.entries(packs.byPack).forEach(([file, items]) => { if (!st.files.includes(file)) items.forEach((it) => kept.add(it.k.split('.').pop() + '|' + it.text)); });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prune-'));
@@ -173,7 +178,7 @@ async function pruneUnused(pass, data) {
   jobs.forEach((j) => { (byLang[j.lang] = byLang[j.lang] || []).push(j); });
   Object.keys(LANGS).forEach((lang) => console.log(lang + ':', (byLang[lang] || []).length, 'missing', ENGINES[LANGS[lang].engine]() ? '' : '(engine not available here: ' + LANGS[lang].engine + ')'));
   const prune = process.argv.includes('--prune');
-  if (prune || dry) console.log('unused clips:', staleOf(packs, used).clips, 'in', staleOf(packs, used).files.length, 'pack(s)');
+  if (prune || dry) { const st = staleOf(packs, used); console.log('unused clips to drop:', st.clips, 'in', st.files.length, 'pack(s); kept for now in big packs:', st.left); }
   if (dry) return;
   if (!jobs.length) { if (prune) await pruneUnused(pass, data); return; }
 
