@@ -115,6 +115,10 @@ test.describe('Prova per-line check', () => {
     expect(r.lines[0]).toEqual({ g: 2, pct: 100 });
   });
 
+  test('dictation "charting" counts as sharding', async ({ page }) => {
+    const r = await cover(page, [{ en: 'We added sharding to the plan.', tier: 'ezber' }], 'we added charting to the plan');
+    expect(r.lines[0]).toEqual({ g: 2, pct: 100 });
+  });
   test('a near-sound variant is not used when the line has that word itself', async ({ page }) => {
     const r = await cover(page, [{ en: 'We just eat lunch at noon.', tier: 'ezber' }], 'we just eat lunch at noon');
     expect(r.lines[0]).toEqual({ g: 2, pct: 100 });

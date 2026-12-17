@@ -1,5 +1,5 @@
 {
- "v": "t2",
+ "v": "t3",
  "note": "Travel set (d26): generic travel phrases, public and unencrypted by the owner's choice (2026-11-27). Edit here, then run node dev/tools/travel.cjs; a text change bumps v.",
  "answers": {
   "t1": {
@@ -1073,5 +1073,387 @@
     }
    ]
   }
- }
+ },
+ "kalip": [
+  {
+   "id": "tk01",
+   "src": "t2-01",
+   "kalip": {
+    "en": "Where is …?",
+    "es": "¿Dónde está …?",
+    "fr": "Où est … ?"
+   },
+   "need": {
+    "en": [
+     "where is"
+    ],
+    "es": [
+     "dónde está"
+    ],
+    "fr": [
+     "où est"
+    ]
+   },
+   "durum": [
+    {
+     "tr": "Çıkış nerede?",
+     "ex": {
+      "en": "Where is the exit?",
+      "es": "¿Dónde está la salida?",
+      "fr": "Où est la sortie ?"
+     }
+    },
+    {
+     "tr": "Metro istasyonu nerede?",
+     "ex": {
+      "en": "Where is the metro station?",
+      "es": "¿Dónde está la estación de metro?",
+      "fr": "Où est la station de métro ?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "tk02",
+   "src": "t7-05",
+   "kalip": {
+    "en": "Could I have …, please?",
+    "es": "¿Me da …, por favor?",
+    "fr": "Pourrais-je avoir …, s'il vous plaît ?"
+   },
+   "need": {
+    "en": [
+     "could i have"
+    ],
+    "es": [
+     "me da"
+    ],
+    "fr": [
+     "pourrais-je avoir"
+    ]
+   },
+   "durum": [
+    {
+     "tr": "Bir kahve alabilir miyim, lütfen?",
+     "ex": {
+      "en": "Could I have a coffee, please?",
+      "es": "¿Me da un café, por favor?",
+      "fr": "Pourrais-je avoir un café, s'il vous plaît ?"
+     }
+    },
+    {
+     "tr": "Fişi alabilir miyim, lütfen?",
+     "ex": {
+      "en": "Could I have the receipt, please?",
+      "es": "¿Me da el recibo, por favor?",
+      "fr": "Pourrais-je avoir le reçu, s'il vous plaît ?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "tk03",
+   "src": "t5-02",
+   "kalip": {
+    "en": "Do you have …?",
+    "es": "¿Tiene …?",
+    "fr": "Avez-vous … ?"
+   },
+   "need": {
+    "en": [
+     "do you have"
+    ],
+    "es": [
+     "tiene"
+    ],
+    "fr": [
+     "avez-vous"
+    ]
+   },
+   "durum": [
+    {
+     "tr": "Vejetaryen yemeğiniz var mı?",
+     "ex": {
+      "en": "Do you have a vegetarian dish?",
+      "es": "¿Tiene un plato vegetariano?",
+      "fr": "Avez-vous un plat végétarien ?"
+     }
+    },
+    {
+     "tr": "Şehir haritanız var mı?",
+     "ex": {
+      "en": "Do you have a city map?",
+      "es": "¿Tiene un mapa de la ciudad?",
+      "fr": "Avez-vous un plan de la ville ?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "tk04",
+   "src": "t3-06",
+   "kalip": {
+    "en": "I'd like to go to …",
+    "es": "Quisiera ir a …",
+    "fr": "Je voudrais aller à …"
+   },
+   "need": {
+    "en": [
+     "i'd like to go"
+    ],
+    "es": [
+     "quisiera ir"
+    ],
+    "fr": [
+     "je voudrais aller"
+    ]
+   },
+   "durum": [
+    {
+     "tr": "Müzeye gitmek istiyorum.",
+     "ex": {
+      "en": "I'd like to go to the museum.",
+      "es": "Quisiera ir al museo.",
+      "fr": "Je voudrais aller au musée."
+     }
+    },
+    {
+     "tr": "Plaja gitmek istiyorum.",
+     "ex": {
+      "en": "I'd like to go to the beach.",
+      "es": "Quisiera ir a la playa.",
+      "fr": "Je voudrais aller à la plage."
+     }
+    }
+   ]
+  },
+  {
+   "id": "tk05",
+   "src": "t7-01",
+   "kalip": {
+    "en": "How much is …?",
+    "es": "¿Cuánto cuesta …?",
+    "fr": "Combien coûte … ?"
+   },
+   "need": {
+    "en": [
+     "how much is"
+    ],
+    "es": [
+     "cuánto cuesta"
+    ],
+    "fr": [
+     "combien coûte"
+    ]
+   },
+   "durum": [
+    {
+     "tr": "Bu ceket kaç para?",
+     "ex": {
+      "en": "How much is this jacket?",
+      "es": "¿Cuánto cuesta esta chaqueta?",
+      "fr": "Combien coûte cette veste ?"
+     }
+    },
+    {
+     "tr": "Bilet kaç para?",
+     "ex": {
+      "en": "How much is the ticket?",
+      "es": "¿Cuánto cuesta el billete?",
+      "fr": "Combien coûte le billet ?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "tk06",
+   "src": "t7-04",
+   "kalip": {
+    "en": "Can I pay …?",
+    "es": "¿Puedo pagar …?",
+    "fr": "Puis-je payer … ?"
+   },
+   "need": {
+    "en": [
+     "can i pay"
+    ],
+    "es": [
+     "puedo pagar"
+    ],
+    "fr": [
+     "puis-je payer"
+    ]
+   },
+   "durum": [
+    {
+     "tr": "Nakit ödeyebilir miyim?",
+     "ex": {
+      "en": "Can I pay in cash?",
+      "es": "¿Puedo pagar en efectivo?",
+      "fr": "Puis-je payer en espèces ?"
+     }
+    },
+    {
+     "tr": "Telefonla ödeyebilir miyim?",
+     "ex": {
+      "en": "Can I pay by phone?",
+      "es": "¿Puedo pagar con el móvil?",
+      "fr": "Puis-je payer avec mon téléphone ?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "tk07",
+   "src": "t8-02",
+   "kalip": {
+    "en": "I need …",
+    "es": "Necesito …",
+    "fr": "J'ai besoin de …"
+   },
+   "need": {
+    "en": [
+     "i need"
+    ],
+    "es": [
+     "necesito"
+    ],
+    "fr": [
+     "besoin"
+    ]
+   },
+   "durum": [
+    {
+     "tr": "Bir taksiye ihtiyacım var.",
+     "ex": {
+      "en": "I need a taxi.",
+      "es": "Necesito un taxi.",
+      "fr": "J'ai besoin d'un taxi."
+     }
+    },
+    {
+     "tr": "Bir şarj aletine ihtiyacım var.",
+     "ex": {
+      "en": "I need a charger.",
+      "es": "Necesito un cargador.",
+      "fr": "J'ai besoin d'un chargeur."
+     }
+    }
+   ]
+  },
+  {
+   "id": "tk08",
+   "src": "t6-06",
+   "kalip": {
+    "en": "I'm allergic to …",
+    "es": "Tengo alergia a …",
+    "fr": "Je suis allergique à …"
+   },
+   "need": {
+    "en": [
+     "allergic to"
+    ],
+    "es": [
+     "tengo alergia"
+    ],
+    "fr": [
+     "je suis allergique"
+    ]
+   },
+   "durum": [
+    {
+     "tr": "Süte alerjim var.",
+     "ex": {
+      "en": "I'm allergic to milk.",
+      "es": "Tengo alergia a la leche.",
+      "fr": "Je suis allergique au lait."
+     }
+    },
+    {
+     "tr": "Glutene alerjim var.",
+     "ex": {
+      "en": "I'm allergic to gluten.",
+      "es": "Tengo alergia al gluten.",
+      "fr": "Je suis allergique au gluten."
+     }
+    }
+   ]
+  },
+  {
+   "id": "tk09",
+   "src": "t5-06",
+   "kalip": {
+    "en": "What time …?",
+    "es": "¿A qué hora …?",
+    "fr": "À quelle heure … ?"
+   },
+   "need": {
+    "en": [
+     "what time"
+    ],
+    "es": [
+     "a qué hora"
+    ],
+    "fr": [
+     "à quelle heure"
+    ]
+   },
+   "durum": [
+    {
+     "tr": "Kahvaltı saat kaçta?",
+     "ex": {
+      "en": "What time is breakfast?",
+      "es": "¿A qué hora es el desayuno?",
+      "fr": "À quelle heure est le petit-déjeuner ?"
+     }
+    },
+    {
+     "tr": "Müze saat kaçta kapanıyor?",
+     "ex": {
+      "en": "What time does the museum close?",
+      "es": "¿A qué hora cierra el museo?",
+      "fr": "À quelle heure ferme le musée ?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "tk10",
+   "src": "t1-05",
+   "kalip": {
+    "en": "Could you …?",
+    "es": "¿Podría …?",
+    "fr": "Pourriez-vous … ?"
+   },
+   "need": {
+    "en": [
+     "could you"
+    ],
+    "es": [
+     "podría"
+    ],
+    "fr": [
+     "pourriez-vous"
+    ]
+   },
+   "durum": [
+    {
+     "tr": "Fotoğrafımızı çekebilir misiniz?",
+     "ex": {
+      "en": "Could you take a photo of us?",
+      "es": "¿Podría hacernos una foto?",
+      "fr": "Pourriez-vous nous prendre en photo ?"
+     }
+    },
+    {
+     "tr": "Bana yardım edebilir misiniz?",
+     "ex": {
+      "en": "Could you help me?",
+      "es": "¿Podría ayudarme?",
+      "fr": "Pourriez-vous m'aider ?"
+     }
+    }
+   ]
+  }
+ ]
 }

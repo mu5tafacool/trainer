@@ -10,7 +10,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const html = read('index.html'), set = JSON.parse(read('dev/travel/set.json')), man = JSON.parse(read('manifest.webmanifest'));
 
 function swap(s, a, b) { if (s.indexOf(a) < 0) throw new Error('travel.cjs: not found in index.html: ' + a.slice(0, 60)); return s.replace(a, () => b); }
-const seed = JSON.stringify({ v: set.v, plain: { answers: set.answers } }).replace(/</g, '\\u003c');
+const seed = JSON.stringify({ v: set.v, plain: Object.assign({ answers: set.answers }, set.kalip ? { kalip: set.kalip } : {}) }).replace(/</g, '\\u003c');
 let out = html;
 out = swap(out, '<head>', '<head>\n<meta name="mt-app" content="travel">');
 out = swap(out, '<title>Mülakat Trainer</title>', '<title>Seyahat Trainer</title>');

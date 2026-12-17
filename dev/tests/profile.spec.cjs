@@ -11,7 +11,16 @@ const SET = { v: 't1', plain: { answers: {
   t1: { q: 'Temel', qtr: 'Temel', order: 1, tag: 'Temel', code: 'T1', lines: [
     { id: 't1-01', tr: 'Mavi kapı açık.', en: 'The blue door is open.', es: 'La puerta azul está abierta.', fr: 'La porte bleue est ouverte.', tier: 'anlam', intent: 'Kapı' },
     { id: 't1-02', tr: 'Yoruldum.', en: 'I am tired.', es: 'Estoy cansado.', 'es~f': 'Estoy cansada.', fr: 'Je suis fatigué.', 'fr~f': 'Je suis fatiguée.', tier: 'anlam', intent: 'Durum' }
-  ] } } } };
+  ] } },
+  kalip: [ // made-up patterns, one per source line; each language its own pattern, fixed parts and examples
+    { id: 'tk1', src: 't1-01', kalip: { en: 'The … is open.', es: 'La … está abierta.', fr: 'La … est ouverte.' },
+      need: { en: ['is open'], es: ['está abierta'], fr: ['est ouverte'] },
+      durum: [{ tr: 'Pencere açık.', ex: { en: 'The window is open.', es: 'La ventana está abierta.', fr: 'La fenêtre est ouverte.' } },
+        { tr: 'Mutfak açık.', ex: { en: 'The kitchen is open.', es: 'La cocina está abierta.', fr: 'La cuisine est ouverte.' } }] },
+    { id: 'tk2', src: 't1-02', kalip: { en: 'I am …', es: 'Estoy …', fr: 'Je suis …' }, need: { en: ['i am'], es: ['estoy'], fr: ['je suis'] },
+      durum: [{ tr: 'Hazırım.', ex: { en: 'I am ready.', es: 'Estoy listo.', fr: 'Je suis prêt.' }, 'ex~f': { es: 'Estoy lista.', fr: 'Je suis prête.' } },
+        { tr: 'Buradayım.', ex: { en: 'I am here.', es: 'Estoy aquí.', fr: 'Je suis ici.' } }] }
+  ] } };
 async function travel(page) {
   const html = fs.readFileSync(path.join(ROOT, PAGE), 'utf8')
     .replace('<head>', '<head>\n<meta name="mt-app" content="travel">')
@@ -82,7 +91,7 @@ test('travel.html is built from index.html and the open set, and is up to date',
   expect(sw).toContain("'./travel.html'"); expect(sw).toContain("'./travel.webmanifest'");
 });
 
-test('the travel app shows only what it has: no rehearsal, mock interview or patterns; the guide follows', async ({ page }) => {
+test('the travel app shows only what it has: no rehearsal or mock interview; Hız testi and Kalıp; the guide follows', async ({ page }) => {
   await page.route('**/audio*.bin', (r) => r.abort());
   await page.goto('travel.html');
   await expect(page.locator('#gate')).toBeHidden();
@@ -90,11 +99,10 @@ test('the travel app shows only what it has: no rehearsal, mock interview or pat
   await expect(page.locator('.topbar .brand')).toHaveText('Seyahat Trainer');
   await expect(page.locator('#view')).not.toContainText('Prova et');
   await page.locator('nav.tabs [data-tab="reh"]').click();
-  await expect(page.locator('[data-act="rehMode"]')).toHaveCount(0); // one mode left: no switch
-  await expect(page.locator('#view')).toContainText('Hız testi');
+  await expect(page.locator('[data-act="rehMode"]')).toHaveText(['Hız testi', 'Kalıp']);
   await page.locator('nav.tabs [data-tab="settings"]').click();
   const titles = await page.locator('#help > details.howto > summary').allTextContents();
-  expect(titles).toContain('Hız testi'); expect(titles).not.toContain('Prova, Mülakat, Hız testi, Kalıp');
+  expect(titles).toContain('Hız testi, Kalıp'); expect(titles).not.toContain('Prova, Mülakat, Hız testi, Kalıp');
   await expect(page.locator('#help details.howto').first()).not.toContainText('Prova et');
   await expect(page.locator('#app-panel [data-act="tgtSet"]')).toHaveCount(3);
 });
@@ -152,4 +160,37 @@ test('travel: choosing a language or the speaker keeps Ayarlar open at the same 
   await expect(panel).toBeInViewport();
   await page.reload(); // read once: a plain reload opens Bugün again
   await expect(page.locator('#app-panel')).toHaveCount(0);
+});
+
+test("travel Kalıp (d68): each language keeps its own pattern, fixed parts and examples; a female speaker gets the example's ~f form", async ({ page }) => {
+  await travel(page);
+  const list = async (store) => { await expect.poll(() => page.evaluate((k) => !!localStorage.getItem(k), store + 'kalip/list')).toBe(true);
+    return page.evaluate((k) => JSON.parse(localStorage.getItem(k)).items, store + 'kalip/list'); };
+  const en = await list('mt2:en:');
+  expect(en.map((k) => [k.id, k.kalip, k.need])).toEqual([['tk1', 'The … is open.', ['is open']], ['tk2', 'I am …', ['i am']]]);
+  expect(en[1].durum).toEqual([{ tr: 'Hazırım.', ex: 'I am ready.' }, { tr: 'Buradayım.', ex: 'I am here.' }]);
+  await page.evaluate(() => localStorage.setItem('mt2:__tgt', 'fr')); await page.reload();
+  const fr = await list('mt2:fr:');
+  expect(fr[1].kalip).toBe('Je suis …'); expect(fr[1].durum[0].ex).toBe('Je suis prêt.');
+  await page.locator('nav.tabs [data-tab="settings"]').click();
+  await Promise.all([page.waitForEvent('load'), page.locator('#app-panel [data-act="genderSet"][data-g="f"]').click()]);
+  await expect.poll(async () => (await list('mt2:fr:'))[1].durum[0].ex).toBe('Je suis prête.');
+  for (const k of await list('mt2:fr:')) for (const d of k.durum) { let at = 0; for (const n of k.need) { const j = d.ex.toLowerCase().indexOf(n, at); expect(j, k.id).toBeGreaterThanOrEqual(0); at = j + n.length; } }
+  await page.locator('nav.tabs [data-tab="reh"]').click();
+  await page.locator('[data-act="rehMode"][data-m="kalip"]').click();
+  await expect(page.locator('#view')).toContainText('Kalıplar, geldikleri satırı öğrenince açılır'); // nothing learned yet
+});
+
+test('the travel set\'s patterns: a known source line, 2 situations, and every example passes its own 🎤 check in each language', async ({ page }) => {
+  const set = JSON.parse(fs.readFileSync(path.join(ROOT, 'dev/travel/set.json'), 'utf8'));
+  const ids = new Set(Object.values(set.answers).flatMap((a) => a.lines.map((l) => l.id)));
+  expect(set.kalip.length).toBeGreaterThanOrEqual(10);
+  for (const k of set.kalip) { expect(ids.has(k.src), k.id).toBe(true); expect(k.durum.length, k.id).toBeGreaterThanOrEqual(2); }
+  await page.route('**/audio*.bin', (r) => r.abort());
+  for (const lang of ['en', 'es', 'fr']) {
+    await page.goto('travel.html'); await page.evaluate((l) => localStorage.setItem('mt2:__tgt', l), lang); await page.reload();
+    const bad = await page.evaluate((ks) => ks.flatMap((k) => k.durum.map((d) => [k.id, d.ex, window.__kpMatch(k.need, d.ex)]))
+      .filter((x) => !x[2].ok).map((x) => x[0] + ': ' + x[1]), set.kalip.map((k) => ({ id: k.id, need: k.need[lang], durum: k.durum.map((d) => ({ ex: d.ex[lang] })) })));
+    expect(bad, lang).toEqual([]);
+  }
 });

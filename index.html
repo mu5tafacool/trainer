@@ -1331,7 +1331,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
      gender = the app asks the speaker's gender once (lines that change with it carry "<lang>~f"). */
   var APPS = {
     interview: { store: 'mt1:', tgts: ['en'], off: [], gender: false },
-    travel: { store: 'mt2:', tgts: ['en', 'es', 'fr'], off: ['rehearse', 'mock', 'kalip', 'skeleton', 'question'], gender: true }
+    travel: { store: 'mt2:', tgts: ['en', 'es', 'fr'], off: ['rehearse', 'mock', 'skeleton', 'question'], gender: true }
   };
   function pickApp() { var m = document.querySelector && document.querySelector('meta[name="mt-app"]'); var a = m && m.getAttribute('content'); return APPS[a] ? a : 'interview'; }
   var APP_ID = pickApp(), APP = APPS[APP_ID];
@@ -1635,6 +1635,14 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
         if (l.mks) { if (l.mks[TGT] && l.mks[TGT].length) l.mk = l.mks[TGT]; else delete l.mk; delete l.mks; }
       });
     });
+    /* Kalıp in such a set (d68): pattern, fixed parts and examples per language ({en, es, fr}); the target's are kept, an
+       example's "ex~f" wins for a female speaker. A pattern without the target language is left out. */
+    if (Array.isArray(d.kalip)) d.kalip = d.kalip.map(function (k) {
+      if (!k.kalip || typeof k.kalip === 'string') return k;
+      if (!k.kalip[TGT] || !(k.need || {})[TGT]) return null;
+      return { id: k.id, src: k.src, kalip: k.kalip[TGT], need: k.need[TGT], durum: (k.durum || []).map(function (x) {
+        var o = {}; o[SRC] = x[SRC]; o.ex = (fem && x['ex~f'] && x['ex~f'][TGT]) || (x.ex || {})[TGT]; return o; }).filter(function (x) { return x.ex; }) };
+    }).filter(Boolean);
     return d;
   }
   function applySeed(data) {
@@ -2802,7 +2810,9 @@ var DICT_LEX = {
   // same sound, another spelling: a dictation slip, not a pronunciation one (only used when the line has the word)
   right: ['write'], rows: ['rose'], suite: ['sweet'], suites: ['sweets'], there: ['their'], their: ['there'],
   // short i / long ii pairs dictation mixes up (ship – sheep)
-  ship: ['sheep'], list: ['least'], still: ['steal'], it: ['eat'], team: ['tim'], keep: ['kip'], seen: ['sin']
+  ship: ['sheep'], list: ['least'], still: ['steal'], it: ['eat'], team: ['tim'], keep: ['kip'], seen: ['sin'],
+  // other near-sound words dictation wrote for a term
+  sharding: ['charting']
 };
 var dictPrep = {}, dictNames = null, dictNamesN = -1;
 // Proper names come from the answer set itself (words capitalized mid-sentence anywhere, or letter+digit codes); none in code.
@@ -5320,7 +5330,7 @@ function helpPanel() {
     d(tm('helpPanel.zorlandiklarim'), ul([tm('help.zGir'), tm('help.zNerede')])) +
     d(tm('btn.tabTrack'), ul([tm('help.dA'), tm('help.dB'), tm('help.dAkis'), tm('help.dKilit')])) +
     (appHas('rehearse') ? d(tm('help.provaVd'), ul([tm('help.pProva'), tm('help.pIskelet'), tm('help.pMulakat'), tm('help.pHiz'), tm('help.pKalip')]))
-      : d(tm('renderReh.hizTesti'), ul([tm('help.pHiz')]))) +
+      : d(tm('renderReh.hizTesti') + (appHas('kalip') ? ', ' + tm('renderReh.kalip') : ''), ul([tm('help.pHiz')].concat(appHas('kalip') ? [tm('help.pKalip')] : [])))) +
     d(tm('help.cumleDuzen'), ul([tm('help.cGor'), tm('help.cDuzenle'), tm('help.cDegisti'), tm('help.cEkle')])) +
     d(tm('help.kayitCihaz'), ul([tm('help.kCihaz'), tm('help.kAna'), tm('help.kAyri'), tm('help.kTasi'), tm('help.kGuncel'), tm('help.kSifirla')])) +
     d(tm('helpPanel.kisayollar'), keyHelp()) +
@@ -5339,7 +5349,7 @@ function helpPanel() {
       sub(tm('help.aDinle'), [tm('helpPanel.onceTurkceAOtomatik'), tm('helpPanel.sonTurEszamanliA'), tm('helpPanel.bSesliRecallTurkce'), tm('helpPanel.yanlisIsaretDoluKutuya'),
         tm('helpPanel.kapsamBugunCalisilacaklarVadesi'), tm('helpPanel.calarkenOncekiDuraklatDevam')]) +
       sub(tm('help.aProva'), appHas('rehearse') ? [tm('helpPanel.prova3Tur4'), tm('helpPanel.kayitProvaYalnizcaYa'), tm('helpPanel.iskeletTuruCevapProvasi'), tm('helpPanel.kalipOgrendiginSatirlarinKaliplariyla'),
-        tm('helpPanel.hizTestiTurkceyiGor'), tm('helpPanel.usttekiGrupButonlariListeyi')] : [tm('helpPanel.hizTestiTurkceyiGor'), tm('helpPanel.usttekiGrupButonlariListeyi')]) +
+        tm('helpPanel.hizTestiTurkceyiGor'), tm('helpPanel.usttekiGrupButonlariListeyi')] : [tm('helpPanel.hizTestiTurkceyiGor')].concat(appHas('kalip') ? [tm('helpPanel.kalipOgrendiginSatirlarinKaliplariyla')] : [], [tm('helpPanel.usttekiGrupButonlariListeyi')])) +
       sub(tm('help.aSure'), [tm('helpPanel.butunSenSoyleSureleri'), tm('helpPanel.tabanKelimeBasina0'), tm('helpPanel.tekrarEtGolgeleDinle'), tm('helpPanel.hafizadanSoyleHatirlaDinle'),
         tm('helpPanel.kartSayaciTekrarKontrol'), tm('helpPanel.hizTestiKartiBu'), tm('helpPanel.provaHedefiHicbirZaman')]) +
       sub(tm('help.aCumle'), [tm('helpPanel.soldaKodSagdaDurum'), tm('helpPanel.cevabiAcincaTurkceSoru'), tm('helpPanel.degistiYalnizcaSeninDegistirdigin')])) +
