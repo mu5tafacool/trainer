@@ -119,3 +119,22 @@ test('a session: situation read aloud, 🎤 frames Kurdum, Göster plays the exa
   expect(c.k.id).toBe(second);
   expect(c.i).toBe(1 % c.k.durum.length);
 });
+
+test('a tapped row of the list: that pattern alone, once with each of its situations, then the result', async ({ page }) => {
+  const { data } = await boot(page, true);
+  const m = byTr(data.kalip), rows = page.locator('.alist .arow');
+  await expect(rows).toHaveCount(data.kalip.length);
+  const row = rows.nth(2), id = await row.getAttribute('data-id'), k = data.kalip.find((x) => x.id === id);
+  await expect(row.locator('.q')).toContainText(k.kalip.replace(/…/g, '').trim().split(/\s+/)[0]);
+  await row.click();
+  const seen = [];
+  for (let i = 0; i < k.durum.length; i++) {
+    await expect(card(page).locator('.kpat')).toHaveText(k.kalip);
+    const c = await cur(page, m); expect(c.k.id).toBe(id); seen.push(c.i);
+    await page.locator('[data-act="kpShow"]').click();
+    await page.locator('[data-act="kpMark"][data-ok="1"]').click();
+  }
+  expect(seen.slice().sort()).toEqual(k.durum.map((_, i) => i)); // each situation once
+  await expect(page.getByText('Kalıp oturumu bitti')).toBeVisible();
+  await expect(page.locator('.chainlist li')).toHaveCount(k.durum.length);
+});

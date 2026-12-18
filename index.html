@@ -3346,7 +3346,13 @@ function pickVoices() {
   tgtV = ev.filter(function (v) { return v.voiceURI === U.settings.tgtVoice; })[0] || best(ev, EN_PREF);
   srcV = tv.filter(function (v) { return v.voiceURI === U.settings.srcVoice; })[0] || best(tv, TR_PREF);
 }
-function loadVoices() { if (!synth) return; voices = synth.getVoices() || []; pickVoices(); if (S.tab === 'settings' && !S.sess) render(); }
+/* the list arrives late and in waves (event, 0.7 s, 2.5 s), at times the same voices in a new order: redraw an open Ayarlar
+   only when the set of voices changed, or a tap there is lost */
+var voicesSig = null;
+function loadVoices() {
+  if (!synth) return; var v = synth.getVoices() || [], sig = v.map(function (x) { return x.voiceURI; }).sort().join('|');
+  if (sig === voicesSig) return; voicesSig = sig; voices = v; pickVoices(); if (S.tab === 'settings' && !S.sess) render();
+}
 if (synth) { loadVoices(); try { synth.addEventListener('voiceschanged', loadVoices); } catch (e) { synth.onvoiceschanged = loadVoices; } setTimeout(loadVoices, 700); setTimeout(loadVoices, 2500); }
 function sayText(text, lang) {
   if (lang !== TGT) return text;
@@ -4248,11 +4254,13 @@ function kpMatchAny(need, said, lang) {
   return { ok: !miss.length, miss: miss };
 }
 function kpItem() { var s = S.sess; return s.q[s.i]; }
-function kpStart() {
-  var pool = kpOrder(kpPool()); if (!pool.length) return;
+/* one id: a tapped row of the list, that pattern alone with each of its situations; none: the next KP_N patterns */
+function kpStart(id) {
+  var pool = kpOrder(kpPool()), one = id && pool.filter(function (k) { return k.id === id; })[0]; if (!pool.length) return;
   endSess(); if (S.track) trackStop(true);
-  var P = kpProg();
-  S.sess = { type: 'kalip', q: pool.slice(0, KP_N).map(function (k) { return { k: k, d: ((P[k.id] || {}).di || 0) % k.durum.length }; }), i: 0, res: [], start: Date.now() };
+  var P = kpProg(), q = one ? one.durum.map(function (_, j) { return { k: one, d: (((P[one.id] || {}).di || 0) + j) % one.durum.length }; })
+    : pool.slice(0, KP_N).map(function (k) { return { k: k, d: ((P[k.id] || {}).di || 0) % k.durum.length }; });
+  S.sess = { type: 'kalip', q: q, i: 0, res: [], start: Date.now() };
   kpEnter();
 }
 function kpEnter() {
@@ -4294,7 +4302,7 @@ function renderKpConfig() {
   if (!all.length) return h + '<p class="hint">' + tm('renderKpConfig.kaliplarCumleGuncellemesiyleGelir') + '</p>';
   if (!pool.length) return h + '<p class="hint">' + tm('renderKpConfig.kaliplarGeldikleriSatiriOgrenince') + '</p>';
   h += '<button class="btn primary wide" data-act="kpStart">' + lab('kalip', tm('renderKpConfig.kalipOturumuBaslatKalip', { v: Math.min(KP_N, pool.length) })) + '</button><ul class="alist">';
-  kpOrder(pool).forEach(function (k) { h += '<li><div class="arow static"><span class="q">' + kpPat(k) + '</span><span class="meta">' + kpLast(k) + '</span></div></li>'; });
+  kpOrder(pool).forEach(function (k) { h += '<li><button class="arow" data-act="kpOne" data-id="' + esc(k.id) + '"><span class="q">' + kpPat(k) + '</span><span class="meta">' + kpLast(k) + '</span></button></li>'; });
   return h + '</ul><p class="hint">' + tm('renderKpConfig.kalipAcikKalanlarSatirlarini', { poolLength: pool.length, allLength: all.length }) + '</p>';
 }
 function renderKalip() {
@@ -5413,6 +5421,7 @@ var ACT = {
   rehLeave: function () { var cs = S.sess; if (!cs) return; cs.leaveOk = true; ACT.endSess(); },
   rehLeaveNo: function () { var cs = S.sess; if (!cs) return; cs.leaveAsk = false; render(); },
   kpStart: function () { kpStart(); },
+  kpOne: function (el) { kpStart(el.dataset.id); },
   kpShow: function () { kpShow(); },
   kpCheck: function () { kpCheck(); },
   kpMark: function (el) { kpMark(el.dataset.ok === '1'); },
