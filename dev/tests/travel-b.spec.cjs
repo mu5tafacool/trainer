@@ -31,6 +31,8 @@ test('no facts: no Tanışma topic; job and hobby are found by typing: Türkçe 
   await page.locator('nav.tabs [data-tab="settings"]').click();
   const P = page.locator('#me-panel'), job = page.locator('#me-job'), list = page.locator('#me-job-l');
   await expect(P.locator('h2')).toHaveText('Tanışma');
+  await expect(P.locator('details.howto summary')).toHaveText('Tanışma nasıl çalışır?');
+  await expect(P.locator('details.howto li')).toHaveCount(5);
   await expect(list).toBeHidden();
   await job.focus();
   await expect(list.locator('button')).toHaveCount(ME.job.length); // empty field: the whole list
@@ -69,30 +71,32 @@ test('Kaydet in Ayarlar builds the four lines in the language learned (FR, femal
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mt2:__me')))).toEqual({ name: 'Deniz', city: 'İzmir', job: 'engineer', hobby: 'hiking' });
 });
 
-test('not in the list: the speaker writes it for each language inside the line\'s own frame; a language left empty gets no line', async ({ page, browser }) => {
+test('not in the list: written in Türkçe and the language learned inside the line\'s frame; another language adds its own, the first stays', async ({ page, browser }) => {
   await open(page, 'es');
   await page.locator('nav.tabs [data-tab="settings"]').click();
   const own = page.locator('#me-job-own');
   await page.locator('#me-job').fill('dalgıç');
-  await expect(own).toBeVisible();
-  await expect(own.locator('label.frame')).toHaveText(['TR olarak çalışıyorum.', 'ESTrabajo como .', 'ENI work as .', 'FRJe travaille comme .']); // Türkçe, the language learned, the rest
+  await expect(own.locator('label.frame')).toHaveText(['TR olarak çalışıyorum.', 'ESTrabajo como .']);
   await expect(page.locator('#me-job-tr')).toHaveValue('dalgıç'); // follows the search field until changed
-  await page.locator('#me-job-es').fill('buzo'); await page.locator('#me-job-en').fill('a diver');
-  await page.locator('#me-hobby').fill('yelken yapmayı'); await page.locator('#me-hobby-es').fill('navegar'); await page.locator('#me-hobby-fr').fill('faire de la voile');
+  await page.locator('#me-job-es').fill('buzo');
+  await page.locator('#me-hobby').fill('yelken yapmayı'); await page.locator('#me-hobby-es').fill('navegar');
   await page.locator('[data-act="meSave"]').click();
   await page.waitForLoadState('load');
   await expect.poll(() => lines(page, 't9')).toEqual([
     ['Dalgıç olarak çalışıyorum.', 'Trabajo como buzo.', ''], ['Boş zamanlarımda yelken yapmayı seviyorum.', 'En mi tiempo libre, me gusta navegar.', '']]);
   const me = await page.evaluate(() => JSON.parse(localStorage.getItem('mt2:__me')));
-  expect(me).toEqual({ name: '', city: '', job: { tr: 'dalgıç', en: 'a diver', es: 'buzo' }, hobby: { tr: 'yelken yapmayı', es: 'navegar', fr: 'faire de la voile' } });
-  await page.locator('nav.tabs [data-tab="settings"]').click();
-  await expect(page.locator('#me-job')).toHaveValue('dalgıç');
-  await expect(own).toBeVisible();
-  await expect(page.locator('#me-job-en')).toHaveValue('a diver');
-  const fr = await fresh(browser, 'fr', me), en = await fresh(browser, 'en', me);
-  expect(await lines(fr, 't9')).toEqual([['Boş zamanlarımda yelken yapmayı seviyorum.', 'Pendant mon temps libre, j\'aime faire de la voile.', '']]);
-  expect(await lines(en, 't9')).toEqual([['Dalgıç olarak çalışıyorum.', 'I work as a diver.', '']]);
-  await fr.context().close(); await en.context().close();
+  expect(me).toEqual({ name: '', city: '', job: { tr: 'dalgıç', es: 'buzo' }, hobby: { tr: 'yelken yapmayı', es: 'navegar' } });
+  const fr = await fresh(browser, 'fr', me);
+  expect(await lines(fr, 't9')).toBeNull(); // nothing written in French yet
+  await fr.locator('nav.tabs [data-tab="settings"]').click();
+  await expect(fr.locator('#me-job')).toHaveValue('dalgıç');
+  await expect(fr.locator('#me-job-own label.frame')).toHaveText(['TR olarak çalışıyorum.', 'FRJe travaille comme .']);
+  await fr.locator('#me-job-fr').fill('plongeur');
+  await fr.locator('[data-act="meSave"]').click();
+  await fr.waitForLoadState('load');
+  await expect.poll(() => lines(fr, 't9')).toEqual([['Dalgıç olarak çalışıyorum.', 'Je travaille comme plongeur.', '']]);
+  expect((await fr.evaluate(() => JSON.parse(localStorage.getItem('mt2:__me')))).job).toEqual({ tr: 'dalgıç', es: 'buzo', fr: 'plongeur' });
+  await fr.context().close();
 });
 
 test('Turkish ablative by the last vowel and a hard final consonant; French de before a consonant', async ({ browser }) => {

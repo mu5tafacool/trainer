@@ -44,6 +44,8 @@ test('the check: every word of every sentence has an entry, and a missing one st
   for (const l of ['en', 'es', 'fr']) expect(r.count[l].k).toBeGreaterThan(100);
   const broken = SET(); delete broken.gloss.tr.fr.k.carte;
   expect(check(broken).errors.join('\n')).toMatch(/no entry for "carte"/);
+  const half = SET(); delete half.me.hobby.find((x) => x.id === 'chess').es; // a new language: the build lists what Tanışma still lacks
+  expect(check(half).errors).toContain('tr→es Tanışma list: "chess" has no es');
 });
 
 test('lookup: the line wins, then the longest phrase, then the word; French elisions are words of their own', () => {

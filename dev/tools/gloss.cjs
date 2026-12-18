@@ -1,7 +1,7 @@
 // d69 word box: checks the travel set's dictionary (dev/travel/set.json, "gloss") with the app's own lookup
 // (the code between gloss:start and gloss:end in index.html), so the check and the app split a sentence the same way.
 // Errors (the build stops): a word of a sentence with no entry, an entry without karşılık or okunuş, an okunuş with letters
-// Turkish does not have, a line entry that does not fit its line. Warnings: entries no sentence uses (yet).
+// Turkish does not have, a line entry that does not fit its line, a Tanışma job or hobby without the language. Warnings: entries no sentence uses (yet).
 // Usage: node dev/tools/gloss.cjs            check, print a summary
 //        node dev/tools/gloss.cjs --md es    the tables for the review doc (Parçalar, Kelimeler, Satıra göre)
 'use strict';
@@ -17,11 +17,13 @@ function lookup(html) {
 const OK = /^[a-zçğıöşü ≈'"…-]+$/;
 
 // every form a line can take in one language: its own (and "~f"); a Tanışma line with each job or hobby of the lists in
-// both forms, a job's own sentence (öğrenci); the speaker's name and city are left out (not in the dictionary)
+// both forms, a job's own sentence (öğrenci), the word before a city in each of its forms (me.forms); the speaker's name
+// and city are left out (not in the dictionary)
 function texts(set, l, lang) {
   const base = [l[lang], l[lang + '~f']].filter(Boolean), both = (v) => (Array.isArray(v) ? v : [v]);
   if (!l.need) return base;
-  const strip = (t) => t.replace(/\{(name|city)(:\w+)?\}/g, ''), de = (t) => (/\{city:de\}/.test(t) ? [t.replace('{city:de}', 'de'), t.replace('{city:de}', "d'")] : [t]);
+  const strip = (t) => t.replace(/\{(name|city)(:\w+)?\}/g, '');
+  const de = (t) => { const m = /\{city:(\w+)\}/.exec(t), w = m && ((set.me.forms || {})[m[1]] || {})[lang]; return w ? w.map((x) => t.replace(m[0], x.trim())) : [t]; };
   if (l.need === 'job') return set.me.job.flatMap((j) => (j.line ? both(j.line[lang]) : both(j[lang]).map((f) => strip(l[lang]).replace('{job}', f))));
   if (l.need === 'hobby') return set.me.hobby.flatMap((h) => both(h[lang]).map((f) => strip(l[lang]).replace('{hobby}', f)));
   return base.flatMap(de).map(strip);
@@ -49,6 +51,7 @@ function check(set, html) {
       const l = lines.find((x) => x.id === lid);
       for (const key of Object.keys(own)) if (!l || !texts(set, l, lang).some((t) => glossUnits(t, lang, G, lid).some((u) => u.key === key))) errors.push(`${tag} ${lid}: line entry "${key}" does not fit the line`);
     }
+    for (const x of [...set.me.job, ...set.me.hobby]) if (!(x.line || x)[lang]) errors.push(`${tag} Tanışma list: "${x.id}" has no ${lang}`);
     for (const kind of ['k', 'p']) Object.keys(G[kind] || {}).filter((k) => !used.has(kind + ':' + k)).forEach((k) => warnings.push(`${tag} not used yet: ${k}`));
     count[lang] = { k: Object.keys(G.k || {}).length, p: Object.keys(G.p || {}).length, s: Object.values(G.s || {}).reduce((n, o) => n + Object.keys(o).length, 0) };
   }

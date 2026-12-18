@@ -1019,7 +1019,13 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "appPanel.meslek": "Meslek",
     "appPanel.hobi": "Hobi",
     "appPanel.ara": "Yaz ya da listeden seç",
-    "appPanel.listedeYok": "Listede yok: her dilde cümlenin içine kendin yaz. Boş bıraktığın dilde bu cümle gelmez.",
+    "appPanel.listedeYok": "Listede yok: cümlenin içine kendin yaz. Başka bir dil öğrenirken o dilin kutusu burada açılır.",
+    "appPanel.nasilCalisir": "Tanışma nasıl çalışır?",
+    "appPanel.nasilKaydet": "Kaydet'e basınca 9. konu Tanışma bu bilgilerle kurulur. Öğrendiğin her dil aynı bilgileri kullanır.",
+    "appPanel.nasilAdSehir": "Ad ve şehir yazdığın gibi kalır; {src.name} ek (İzmir'den) ve dilin kendi biçimi (d'İzmir) kendiliğinden gelir.",
+    "appPanel.nasilListe": "Listeden seçilen meslek ve hobi her dilde doğru biçimiyle (Konuşan'a göre kadın ya da erkek) ve sözlükteki okunuşuyla gelir.",
+    "appPanel.nasilKendin": "Listede yoksa {src.possAcc} ve öğrendiğin dildekini kendin yazarsın. Bunlar sözlükte yoktur ve kontrol edilmez.",
+    "appPanel.nasilBos": "Boş bıraktığın bilginin cümlesi gelmez; bir dilde kendi yazdığın kelime yoksa o dilde de gelmez. Hepsini boşaltırsan konu kalkar.",
     "appPanel.kaydet": "Kaydet",
     "tu.samimi": "Samimi:",
     "appPanel.cinsiyetNotu": "Bazı dillerde cümle konuşana göre değişir (Désolé / Désolée). Belirtmezsen eril biçim gelir.",
@@ -1711,7 +1717,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   }
   /* Tanışma (d26 B): a line "need"s one of the speaker's facts (Ayarlar → Tanışma) and is left out without it; with none,
      the topic is left out (d.gone). {name} and {city} as typed; {city:den} the Turkish ablative (İzmir'den, Kars'tan);
-     {city:de} French de / d' (d'Istanbul); {job} and {hobby} from d.me's lists in the target's form, a job's [m, f] by
+     {city:<form>} the word before the city as the set's me.forms gives it per language (fr de / d'Istanbul); {job} and {hobby} from d.me's lists in the target's form, a job's [m, f] by
      the speaker's gender, or the speaker's own words for the language; a job with its own "line" (öğrenci) replaces
      the sentence. */
   function trDen(w) {
@@ -1724,10 +1730,13 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     var has = { name: !!M.name, city: !!M.city, job: says(job), hobby: says(hob) }; // own words without this language: no line
     var form = function (v) { return Array.isArray(v) ? v[fem ? 1 : 0] : v; };
     var cap = function (t) { return t.charAt(0).toLocaleUpperCase(SRC) + t.slice(1); };
+    var cityForm = function (f, lang) { // d.me.forms[f][lang] = [before a consonant, before a vowel], e.g. de / d'
+      var w = ((d.me.forms || {})[f] || {})[lang]; return w ? w[/^[aeiouyhâàäéèêëîïôöûüİI]/i.test(M.city) ? 1 : 0] + M.city : M.city;
+    };
     var fill = function (t, lang) {
       return cap(String(t).replace(/\{(\w+)(?::(\w+))?\}/g, function (_, k, f) {
         if (k === 'name') return M.name;
-        if (k === 'city') return f === 'den' ? trDen(M.city) : f === 'de' ? (/^[aeiouyhâàäéèêëîïôöûüİI]/i.test(M.city) ? "d'" : 'de ') + M.city : M.city;
+        if (k === 'city') return f === 'den' ? trDen(M.city) : f ? cityForm(f, lang) : M.city;
         return form((k === 'job' ? job : hob)[lang]);
       }));
     };
@@ -5453,8 +5462,8 @@ function appPanel() {
 }
 /* Tanışma (travel): the facts its lines are built from; Kaydet saves them and the page starts again (like Konuşan).
    Job and hobby: typing finds them in the set's lists (Türkçe with or without its letters, or the word in a language
-   learned); a word not in the list gets a field for each language inside that line's own frame ("I work as ___."). The
-   languages and frames come from the set, so a new language needs no code here. */
+   learned); a word not in the list is written in Türkçe and the language learned, inside that line's own frame ("I work
+   as ___."); each language learned adds its own. Languages and frames come from the set: a new language needs no code. */
 function meFold(t) { return String(t || '').toLocaleLowerCase(SRC).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').trim(); }
 function meItems(k) { return (I18N.meLists || {})[k] || []; }
 function meExact(k, v) { var q = meFold(v); return q ? meItems(k).filter(function (x) { return meFold(x[SRC]) === q; })[0] : null; }
@@ -5474,6 +5483,7 @@ function meFind(t) {
 function meVal(k) {
   var q = ((document.getElementById('me-' + k) || {}).value || '').trim(), it = meExact(k, q), o = {};
   if (it || !q) return it ? it.id : '';
+  var prev = I18N.me()[k]; if (prev && typeof prev === 'object' && meFold(prev[SRC]) === meFold(q)) o = Object.assign({}, prev); // another language's words stay
   document.querySelectorAll('[data-own="' + k + '"]').forEach(function (f) { o[f.dataset.lang] = f.value; });
   o[SRC] = o[SRC] || q; return o;
 }
@@ -5482,7 +5492,7 @@ function mePanel() {
   var inp = function (id, v, more) { return '<input id="' + id + '" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + esc(v || '') + '"' + (more || '') + '>'; };
   var own = function (k, w) {
     return '<div class="meown" id="me-' + k + '-own"' + (w ? '' : ' hidden') + '><p class="hint">' + tm('appPanel.listedeYok') + '</p>' +
-      [SRC, TGT].concat(I18N.app.tgts.filter(function (l) { return l !== TGT; })).map(function (l) {
+      [SRC, TGT].map(function (l) {
         var p = String((F[k] || {})[l] || '{' + k + '}').replace(/\{(\w+)[^}]*\}/g, function (m, n) { return n === k ? '\u0000' : '…'; }).split('\u0000');
         return '<label class="frame"><b>' + esc(l.toLocaleUpperCase(SRC)) + '</b><span>' + esc(p[0]) + '</span>' +
           inp('me-' + k + '-' + l, w && w[l], ' data-own="' + k + '" data-lang="' + l + '"' + (w ? ' data-typed="1"' : '')) + '<span>' + esc(p[1] || '') + '</span></label>';
@@ -5496,7 +5506,9 @@ function mePanel() {
   return '<section class="panel set" id="me-panel"><h2>' + tm('appPanel.tanisma') + '</h2><p class="hint">' + tm('appPanel.tanismaNotu') + '</p><div class="mefields">' +
     '<label>' + tm('appPanel.ad') + inp('me-name', M.name) + '</label><label>' + tm('appPanel.sehir') + inp('me-city', M.city) + '</label>' +
     pick('job', tm('appPanel.meslek')) + pick('hobby', tm('appPanel.hobi')) + '</div>' +
-    '<button class="btn primary wide" data-act="meSave">' + tm('appPanel.kaydet') + '</button></section>';
+    '<button class="btn primary wide" data-act="meSave">' + tm('appPanel.kaydet') + '</button>' +
+    '<details class="howto"><summary>' + tm('appPanel.nasilCalisir') + '</summary><ol><li>' + tm('appPanel.nasilKaydet') + '</li><li>' + tm('appPanel.nasilAdSehir') +
+    '</li><li>' + tm('appPanel.nasilListe') + '</li><li>' + tm('appPanel.nasilKendin') + '</li><li>' + tm('appPanel.nasilBos') + '</li></ol></details></section>';
 }
 function renderSettings() {
   var ev = tgtVoices(), tv = srcVoices();
