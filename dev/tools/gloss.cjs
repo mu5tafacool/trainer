@@ -16,21 +16,32 @@ function lookup(html) {
 }
 const OK = /^[a-zçğıöşü ≈'"…-]+$/;
 
+// every form a line can take in one language: its own (and "~f"); a Tanışma line with each job or hobby of the lists in
+// both forms, a job's own sentence (öğrenci); the speaker's name and city are left out (not in the dictionary)
+function texts(set, l, lang) {
+  const base = [l[lang], l[lang + '~f']].filter(Boolean), both = (v) => (Array.isArray(v) ? v : [v]);
+  if (!l.need) return base;
+  const strip = (t) => t.replace(/\{(name|city)(:\w+)?\}/g, ''), de = (t) => (/\{city:de\}/.test(t) ? [t.replace('{city:de}', 'de'), t.replace('{city:de}', "d'")] : [t]);
+  if (l.need === 'job') return set.me.job.flatMap((j) => (j.line ? both(j.line[lang]) : both(j[lang]).map((f) => strip(l[lang]).replace('{job}', f))));
+  if (l.need === 'hobby') return set.me.hobby.flatMap((h) => both(h[lang]).map((f) => strip(l[lang]).replace('{hobby}', f)));
+  return base.flatMap(de).map(strip);
+}
+
 function check(set, html) {
   const { glossUnits } = lookup(html || fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'));
   const errors = [], warnings = [], count = {};
   const lines = Object.values(set.answers).flatMap((a) => a.lines);
   for (const [src, pairs] of Object.entries(set.gloss || {})) for (const [lang, G] of Object.entries(pairs)) {
-    const tag = src + '→' + lang, used = new Set();
+    const tag = src + '→' + lang, used = new Set(), seen = new Set();
     for (const kind of ['k', 'p']) for (const [key, e] of Object.entries(G[kind] || {})) {
       if (!Array.isArray(e) || !e[0] || !e[1]) errors.push(`${tag} ${key}: okunuş and karşılık are needed`);
       else if (!OK.test(e[0])) errors.push(`${tag} ${key}: okunuş has letters Turkish does not have: ${e[0]}`);
     }
-    for (const l of lines) for (const text of [l[lang], l[lang + '~f']].filter(Boolean)) {
+    for (const l of lines) for (const text of texts(set, l, lang)) {
       for (const u of glossUnits(text, lang, G, l.id)) {
         used.add(u.kind + ':' + u.key);
         if (u.kind === 'p') u.words.forEach((w) => used.add('k:' + w));
-        if (!u.e) errors.push(`${tag} ${l.id}: no entry for "${u.key}" (${text})`);
+        if (!u.e && !seen.has(u.key)) { seen.add(u.key); errors.push(`${tag} ${l.id}: no entry for "${u.key}" (${text})`); }
         if (u.words) u.words.filter((w) => !(G.k || {})[w]).forEach((w) => errors.push(`${tag} phrase "${u.key}": its word "${w}" has no entry`));
       }
     }

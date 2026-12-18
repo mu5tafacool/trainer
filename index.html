@@ -272,6 +272,13 @@ li.line .tr { font-size: 14.5px; }
 .set { display: grid; gap: 8px; }
 .set select { width: 100%; font: 15px var(--body); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 10px; }
 .set input[type=range] { width: 100%; accent-color: var(--accent); }
+.set input[type=text] { width: 100%; box-sizing: border-box; font: 15px var(--body); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 10px; }
+.set input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mefields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 10px 0 12px; }
+.mefields label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+@media (max-width: 380px) { .mefields { grid-template-columns: 1fr; } }
+p.tu { margin: 4px 0 0; font-size: 13px; color: var(--muted); } /* street form: small, grey, not drilled */
+p.tu b { font-weight: 600; }
 .rangehead { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
 .toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14.5px; cursor: pointer; }
 .toggle input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
@@ -995,6 +1002,15 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "appPanel.kadin": "Kadın",
     "appPanel.erkek": "Erkek",
     "appPanel.belirtme": "Belirtme",
+    "appPanel.tanisma": "Tanışma",
+    "appPanel.tanismaNotu": "Tanışma konusundaki cümleler bu bilgilerle kurulur; her dilde uygulama kendisi çevirir. Ad ve şehir olduğu gibi kalır. Boş bıraktığının cümlesi gelmez.",
+    "appPanel.ad": "Adın",
+    "appPanel.sehir": "Geldiğin şehir",
+    "appPanel.meslek": "Meslek",
+    "appPanel.hobi": "Hobi",
+    "appPanel.sec": "Seç",
+    "appPanel.kaydet": "Kaydet",
+    "tu.samimi": "Samimi:",
     "appPanel.cinsiyetNotu": "Bazı dillerde cümle konuşana göre değişir (Désolé / Désolée). Belirtmezsen eril biçim gelir.",
     "renderSettings.turkce": "{src.name}",
     "renderSettings.ingilizceCihazSesiYedek": "{tgt.name} cihaz sesi (yedek)",
@@ -1346,7 +1362,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
      gender = the app asks the speaker's gender once (lines that change with it carry "<lang>~f"). */
   var APPS = {
     interview: { store: 'mt1:', tgts: ['en'], off: [], gender: false },
-    travel: { store: 'mt2:', tgts: ['en', 'es', 'fr'], off: ['rehearse', 'mock', 'skeleton', 'question'], gender: true }
+    travel: { store: 'mt2:', tgts: ['en', 'es', 'fr'], off: ['rehearse', 'mock', 'skeleton', 'question'], gender: true, me: true }
   };
   function pickApp() { var m = document.querySelector && document.querySelector('meta[name="mt-app"]'); var a = m && m.getAttribute('content'); return APPS[a] ? a : 'interview'; }
   var APP_ID = pickApp(), APP = APPS[APP_ID];
@@ -1358,12 +1374,19 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   /* a new target language or gender: saved for this app, then the page starts again (each pair has its own store; the
      sentence set is read again so lines take the gender's form) */
   function setTgt(t) { if (APP.tgts.indexOf(t) < 0) return; try { localStorage.setItem(APP.store + '__tgt', t); } catch (e) {} location.reload(); }
-  function setGender(g) {
+  /* Tanışma (travel): name and city as typed, job and hobby by list id; kept for the app, every language reads it */
+  function me() { var o = null; if (APP.me) try { o = JSON.parse(own('__me') || 'null'); } catch (e) {} return o && typeof o === 'object' ? o : {}; }
+  function reseedAll(key, val) {
     try {
-      localStorage.setItem(APP.store + '__gender', g === 'f' || g === 'm' ? g : '');
+      localStorage.setItem(APP.store + key, val);
       APP.tgts.forEach(function (t) { var k = APP.store + (APP.tgts.length > 1 ? t + ':' : '') + '__seed', v = JSON.parse(localStorage.getItem(k) || 'null'); if (v) { v.v = '~'; localStorage.setItem(k, JSON.stringify(v)); } });
     } catch (e) {}
     location.reload();
+  }
+  function setGender(g) { reseedAll('__gender', g === 'f' || g === 'm' ? g : ''); }
+  function setMe(o) {
+    var c = function (x) { return String(x || '').replace(/[<>{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); };
+    reseedAll('__me', JSON.stringify({ name: c(o.name), city: c(o.city), job: c(o.job), hobby: c(o.hobby) }));
   }
   /* what the code needs to know about a language; the code asks this table, never "is it English?" */
   var LANGS = {
@@ -1493,7 +1516,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   document.querySelectorAll('[data-t-lang]').forEach(function (e) { e.lang = LANGS[PROFILE[e.getAttribute('data-t-lang')]].bcp; });
   fill(document);
   window.__i18n = { t: tm, profile: PROFILE, langs: LANGS, words: words, fold: fold, tokens: tokens, msg: MSG, packs: Object.keys(MSG), date: date, dec1: dec1, fill: fill,
-    app: APP, apps: APPS, store: STORE, appText: TEXT_APP, gender: gender, setTgt: setTgt, setGender: setGender };
+    app: APP, apps: APPS, store: STORE, appText: TEXT_APP, gender: gender, setTgt: setTgt, setGender: setGender, me: me, setMe: setMe };
 })();
 /* i18n:end */
 </script>
@@ -1562,6 +1585,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   function b64d(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function b64e(buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
   var SEED = JSON.parse(document.getElementById('seed').textContent);
+  window.__i18n.meLists = (SEED.plain && SEED.plain.me) || null; // Tanışma's job and hobby lists (travel)
   window.__glossAll = (SEED.plain && SEED.plain.gloss) || null; // d69: the word box of an open set (travel); none in the interview app
   var AUDIO = JSON.parse(document.getElementById('audio-meta').textContent);
   function aesKey(raw) { return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']); }
@@ -1645,10 +1669,12 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
      become the line's mk. Lines that change with the speaker's gender carry "<lang>~f" (Désolée): the chosen gender picks it. */
   function byGender(data) {
     var fem = window.__i18n.gender() === 'f', d = cl(data), ans = d.answers || d;
+    if (d.me) meLines(d, fem);
     Object.keys(ans).forEach(function (id) {
       (ans[id].lines || []).forEach(function (l) {
         if (fem && l[TGT + '~f']) l[TGT] = l[TGT + '~f'];
         if (l.mks) { if (l.mks[TGT] && l.mks[TGT].length) l.mk = l.mks[TGT]; else delete l.mk; delete l.mks; }
+        if (l.tu) { if (l.tu[TGT]) l.tu = l.tu[TGT]; else delete l.tu; } // the same line said to someone of your age (shown, never drilled)
       });
     });
     /* Kalıp in such a set (d68): pattern, fixed parts and examples per language ({en, es, fr}); the target's are kept, an
@@ -1661,8 +1687,44 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     }).filter(Boolean);
     return d;
   }
+  /* Tanışma (d26 B): a line "need"s one of the speaker's facts (Ayarlar → Tanışma) and is left out without it; with none,
+     the topic is left out (d.gone). {name} and {city} as typed; {city:den} the Turkish ablative (İzmir'den, Kars'tan);
+     {city:de} French de / d' (d'Istanbul); {job} and {hobby} from d.me's lists in the target's form, a job's [m, f] by
+     the speaker's gender; a job with its own "line" (öğrenci) replaces the sentence. */
+  function trDen(w) {
+    var t = w.toLocaleLowerCase(SRC).replace(/[^a-zçğıöşüâîû]/g, ''), v = (t.match(/[aeıioöuüâîû]/g) || ['a']).pop(); // the source line is Turkish
+    return w + "'" + (/[fstkçşhp]$/.test(t) ? 't' : 'd') + (/[eiöüî]/.test(v) ? 'e' : 'a') + 'n';
+  }
+  function meLines(d, fem) {
+    var M = window.__i18n.me(), pick = function (list, id) { return (list || []).filter(function (x) { return x.id === id; })[0]; };
+    var job = pick(d.me.job, M.job), hob = pick(d.me.hobby, M.hobby), has = { name: !!M.name, city: !!M.city, job: !!job, hobby: !!hob };
+    var form = function (v) { return Array.isArray(v) ? v[fem ? 1 : 0] : v; };
+    var cap = function (t) { return t.charAt(0).toLocaleUpperCase(SRC) + t.slice(1); };
+    var fill = function (t, lang) {
+      return cap(String(t).replace(/\{(\w+)(?::(\w+))?\}/g, function (_, k, f) {
+        if (k === 'name') return M.name;
+        if (k === 'city') return f === 'den' ? trDen(M.city) : f === 'de' ? (/^[aeiouyhâàäéèêëîïôöûüİI]/i.test(M.city) ? "d'" : 'de ') + M.city : M.city;
+        return form((k === 'job' ? job : hob)[lang]);
+      }));
+    };
+    d.gone = [];
+    Object.keys(d.answers).forEach(function (id) {
+      var a = d.answers[id], tpl = false;
+      a.lines = a.lines.filter(function (l) {
+        if (!l.need) return true;
+        tpl = true; if (!has[l.need]) return false;
+        if (l.need === 'job' && job.line) { Object.keys(job.line).forEach(function (k) { l[k] = form(job.line[k]); }); l.mks = job.mks; delete l[TGT + '~f']; }
+        [SRC, TGT].forEach(function (k) { l[k] = fill(l[k], k); });
+        if (l.tu && l.tu[TGT]) l.tu[TGT] = fill(l.tu[TGT], TGT);
+        delete l.need; return true;
+      });
+      if (tpl && !a.lines.length) { delete d.answers[id]; d.gone.push(id); }
+    });
+    delete d.me;
+  }
   function applySeed(data) {
     data = byGender(data);
+    (data.gone || []).forEach(function (id) { try { localStorage.removeItem(P + 'answers/' + id); } catch (e) {} });
     var ans = data.answers || data, prev = get('__seed'), known = {}, added = 0, ord = data.order || [], hist = data.hist || {};
     var upto = prev ? ord.indexOf(prev.v) : -1;
     Object.keys(hist).forEach(function (v) { var i = ord.indexOf(v); if (!prev || upto < 0 || i <= upto) hist[v].forEach(function (id) { known[id] = 1; }); });
@@ -3070,6 +3132,7 @@ function withBrackets(l) {
   return out + en.slice(at);
 }
 function kpOn() { return !U.settings || U.settings.hl !== false; }
+function tuHtml(l) { return l && l.tu ? '<p class="tu"><b>' + tm('tu.samimi') + '</b> ' + esc(l.tu) + '</p>' : ''; }
 function hlTgt(l) {
   var en = String(l[TGT] || ''); if (!kpOn()) return esc(en);
   var mk = keepMk(l.mk, en); if (!mk.length && LANGS[TGT].autoMk) mk = autoMk(en);
@@ -3522,12 +3585,12 @@ function play(text, lang) { stopAudio(); var tok = audioTok; return wait(60, tok
 /* gloss:start (d69). Pure, no page: dev/tools/gloss.cjs runs this same text for its check, so the app and the check agree.
    A dictionary for one language pair: k words (each once), p phrases that mean something together, s a word or phrase that
    means something else in one line ({line id: {key: karşılık}}); an entry is [okunuş, karşılık, note?]. Keys are lowercase.
-   glossToks: the words of a text with where they stand (French l' d' j' n' s' c' qu' are words of their own).
+   glossToks: the words of a text with where they stand (French l' d' j' n' s' c' t' m' qu' are words of their own).
    glossUnits: the text as words and phrases; the longest phrase wins, a line's own entry wins over both. */
 function glossToks(text, lang) {
   var s = String(text).replace(/\u2019/g, "'"), re = /[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF']+(?:-[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]+)*/g, out = [], m;
   while ((m = re.exec(s))) {
-    var w = m[0], a = m.index, el = lang === 'fr' && /^((?:qu|[ldjnsc])')(.+)$/i.exec(w);
+    var w = m[0], a = m.index, el = lang === 'fr' && /^((?:qu|[ldjnsctm])')(.+)$/i.exec(w);
     if (el) { out.push({ w: el[1].toLowerCase(), a: a, b: a + el[1].length }); a += el[1].length; w = el[2]; }
     if (w) out.push({ w: w.toLowerCase(), a: a, b: a + w.length });
   }
@@ -3602,7 +3665,7 @@ function glossAt(e) {
   else if (document.caretPositionFromPoint) { var cp = document.caretPositionFromPoint(e.clientX, e.clientY); if (cp) { node = cp.offsetNode; off = cp.offset; } }
   if (!node || !p.contains(node)) return null;
   var pre = document.createRange(); pre.setStart(p, 0); pre.setEnd(node, off); var at = pre.toString().length;
-  var u = glossUnits(text, TGT, GL, lid).filter(function (x) { return at >= x.a && at <= x.b; })[0];
+  var u = glossUnits(text, TGT, GL, lid).filter(function (x) { return at >= x.a && at <= x.b && (x.e || x.mean); })[0]; // the speaker's own name or city: nothing
   return u ? { u: u, text: text.slice(u.a, u.b), lid: lid } : null;
 }
 function glossOpen(g) {
@@ -3835,10 +3898,10 @@ function renderReview() {
   h += '<article class="icard"><div class="ctx"><b>' + (isP ? 'TR → EN' : tm('renderReview.enSesTr')) + '</b><span>' + esc(qLabel(it.a)) + '</span></div>';
   if (isP) {
     h += '<p class="tr' + (s.shown ? '' : ' big') + '">' + esc(it.l[SRC]) + '</p>';
-    if (s.shown) h += '<p class="en">' + hlTgt(it.l) + '</p>';
+    if (s.shown) h += '<p class="en">' + hlTgt(it.l) + '</p>' + tuHtml(it.l);
     else h += ('<p class="hint">' + tm('renderReview.ingilizcesiniSesliSoyleSonra') + '</p>');
   } else {
-    if (s.shown) h += '<p class="tr big">' + esc(it.l[SRC]) + '</p><p class="en small">' + hlTgt(it.l) + '</p>';
+    if (s.shown) h += '<p class="tr big">' + esc(it.l[SRC]) + '</p><p class="en small">' + hlTgt(it.l) + '</p>' + tuHtml(it.l);
     else h += (siriOn() ? '<p class="en masked">' + esc(it.l[TGT]) + '</p>' : '') + '<p class="hint">' + tm('renderReview.dinleVeAnlaminiTurkce') + '</p>';
   }
   h += cardFoot(it.l, '<span id="timer" class="timer' + (s.shown && s.ms > recallMs(it.l[TGT]) ? ' slow' : '') + '">' + (s.shown && s.ms ? fmtSec(s.ms) : '') + '</span>') + '</article>';
@@ -3987,7 +4050,7 @@ function renderIntro() {
     var q = s.quiz, it = q.q[0];
     if (s.pk) return pkView(sessHead(tm('renderIntro.kontrolKaldi', { qLength: q.q.length }), 'pause'), it);
     var h = sessHead(tm('renderIntro.kontrolKaldi', { qLength: q.q.length }), 'pause');
-    h += '<article class="icard"><div class="ctx">' + tm('renderIntro.kontrolTrEnSesli') + '</div><p class="tr big">' + esc(it.l[SRC]) + '</p>' + (q.shown ? '<p class="en">' + hlTgt(it.l) + '</p>' : '') + cardFoot(it.l) + '</article>' + (q.shown ? siriHint() : '');
+    h += '<article class="icard"><div class="ctx">' + tm('renderIntro.kontrolTrEnSesli') + '</div><p class="tr big">' + esc(it.l[SRC]) + '</p>' + (q.shown ? '<p class="en">' + hlTgt(it.l) + '</p>' + tuHtml(it.l) : '') + cardFoot(it.l) + '</article>' + (q.shown ? siriHint() : '');
     // 🎤: the result suggests one of the two buttons (İyi → Söyledim, Tekrar → Tekrar sor; Zor → none); the choice stays yours
     var qg = q.shown && s.dict ? dictGrade(s.dict) : -1;
     if (q.shown) h += (s.dict ? dictRes(s.dict, s.dictText) : '') + (qg === 0 || qg === 1 ? '<button class="btn wide" data-act="pkStart" style="margin-bottom:8px">' + lab('pk') + '</button>' : '') +
@@ -4004,7 +4067,7 @@ function renderIntro() {
   h2 += '<div class="steps">' + stepNames.map(function (n, k) { return '<span class="' + (k < active ? 'did' : k === active ? 'on' : '') + '">' + n + '</span>'; }).join('') + '</div>' + durakBar(it2.a, it2.l);
   var plan = sayPlan('golgele'), masked = s.step === 2 && sayHidden(plan, s.shadow), recall = s.step === 4, hideTgt = recall && !s.rec.shown;
   h2 += '<article class="icard"><div class="ctx"><span>' + esc(qLabel(it2.a)) + '</span>' + (recall ? ('<span>' + tm('renderIntro.trEnSesliSoyle') + '</span>') : '') + '</div>' +
-    (hideTgt ? '' : '<p class="en' + (masked ? ' masked' : '') + '">' + (masked ? esc(it2.l[TGT]) : hlTgt(it2.l)) + '</p>');
+    (hideTgt ? '' : '<p class="en' + (masked ? ' masked' : '') + '">' + (masked ? esc(it2.l[TGT]) : hlTgt(it2.l)) + '</p>' + (masked ? '' : tuHtml(it2.l)));
   if (s.step >= 1) h2 += '<p class="tr' + (recall ? ' big' : '') + '">' + esc(it2.l[SRC]) + '</p>';
   if (s.step === 2) h2 += sayLine(s.shPhase || 'listen', { step: s.shadow, total: plan.total, text: !masked });
   if (hideTgt && s.imgSeen) h2 += ('<p class="hint">' + tm('renderIntro.onceImgeniDusunCumle') + '</p>');
@@ -4962,7 +5025,7 @@ function rowMeta(a) {
 }
 function lineRow(a, l) {
   if (S.edit && S.edit.lid === l.id) return editRow(a, l);
-  var h = '<li class="line ' + esc(l.tier) + '"><p class="en">' + esc(l[TGT]) + '</p><p class="tr">' + esc(l[SRC]) + '</p>';
+  var h = '<li class="line ' + esc(l.tier) + '"><p class="en">' + esc(l[TGT]) + '</p>' + tuHtml(l) + '<p class="tr">' + esc(l[SRC]) + '</p>';
   if (l.flag) h += '<p class="flag">⚑ ' + esc(l.flag) + '</p>';
   var dv = l.edited && l.def;
   if (dv && S.showOrig[l.id]) h += '<div class="orig defbox">' + (l.defNew ? ('<p>' + tm('lineRow.varsayilanGuncellendiSeninMetnin') + '</p>') : '') + '<p>' + tm('lineRow.varsayilan', { esc: esc(l.def[TGT]) }) + '</p><p>' + esc(l.def[SRC]) + '</p><button class="chipbtn" data-act="revertLine" data-aid="' + a.id + '" data-id="' + l.id + '">' + lab('revert') + '</button></div>';
@@ -5360,12 +5423,24 @@ function appPanel() {
   var A = I18N.app, h = '<section class="panel set" id="app-panel"><h2>' + tm('appPanel.dil') + '</h2>';
   if (A.tgts.length > 1) h += segRow(tm('appPanel.ogrendiginDil'), 'tgtSet', 'l', A.tgts.map(function (c) { return [c, tm('lang.' + c + '.native')]; }), TGT) + '<p class="hint">' + tm('appPanel.herDilinIlerlemesiAyri') + '</p>';
   if (A.gender) h += segRow(tm('appPanel.konusan'), 'genderSet', 'g', [['f', tm('appPanel.kadin')], ['m', tm('appPanel.erkek')], ['', tm('appPanel.belirtme')]], I18N.gender()) + '<p class="hint">' + tm('appPanel.cinsiyetNotu') + '</p>';
-  return h + '</section>';
+  h += '</section>';
+  if (A.me && I18N.meLists) h += mePanel();
+  return h;
+}
+/* Tanışma (travel): the facts its lines are built from; Kaydet saves them and the page starts again (like Konuşan) */
+function mePanel() {
+  var M = I18N.me(), L = I18N.meLists;
+  var sel = function (id, list, cur) { return '<select id="' + id + '"><option value="">' + tm('appPanel.sec') + '</option>' + list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === cur ? ' selected' : '') + '>' + esc(x.tr) + '</option>'; }).join('') + '</select>'; };
+  var inp = function (id, v) { return '<input id="' + id + '" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + esc(v || '') + '">'; };
+  return '<section class="panel set" id="me-panel"><h2>' + tm('appPanel.tanisma') + '</h2><p class="hint">' + tm('appPanel.tanismaNotu') + '</p><div class="mefields">' +
+    '<label>' + tm('appPanel.ad') + inp('me-name', M.name) + '</label><label>' + tm('appPanel.sehir') + inp('me-city', M.city) + '</label>' +
+    '<label>' + tm('appPanel.meslek') + sel('me-job', L.job, M.job) + '</label><label>' + tm('appPanel.hobi') + sel('me-hobby', L.hobby, M.hobby) + '</label></div>' +
+    '<button class="btn primary wide" data-act="meSave">' + tm('appPanel.kaydet') + '</button></section>';
 }
 function renderSettings() {
   var ev = tgtVoices(), tv = srcVoices();
   var h = ('<section class="hero"><h1>' + tm('renderSettings.ayarlar') + '</h1></section><div class="stack">');
-  if (I18N.app.tgts.length > 1 || I18N.app.gender) h += appPanel();
+  if (I18N.app.tgts.length > 1 || I18N.app.gender || I18N.app.me) h += appPanel();
   h += voicePanel();
   h += '<section class="panel set"><h2>' + tm('renderSettings.konusmaHizi') + '</h2><p class="hint">' + tm('renderSettings.060150') + '</p><div class="rangehead"><label for="rate-en">' + tm('renderSettings.ingilizce') + '</label><span class="mono" id="rate-en-o">' + U.settings.rateTgt.toFixed(2) + '×</span></div><input type="range" id="rate-en" min="0.6" max="1.5" step="0.05" value="' + U.settings.rateTgt + '"><div class="rangehead"><label for="rate-tr">' + tm('renderSettings.turkce') + '</label><span class="mono" id="rate-tr-o">' + U.settings.rateSrc.toFixed(2) + '×</span></div><input type="range" id="rate-tr" min="0.6" max="1.5" step="0.05" value="' + U.settings.rateSrc + '"><div class="row"><button class="btn" data-act="testEn">' + lab('tryEn') + '</button><button class="btn" data-act="testTr">' + lab('tryTr') + '</button></div></section>';
   h += ttsPanel();
@@ -5571,6 +5646,7 @@ var ACT = {
   thinkSet: function (el) { U.settings.think = el.dataset.t; save('settings'); render(); },
   trFirstSet: function (el) { U.settings.srcFirst = el.dataset.t; save('settings'); render(); },
   tgtSet: function (el) { if (el.dataset.l !== TGT) { keepPlace(); I18N.setTgt(el.dataset.l); } },
+  meSave: function () { var v = function (id) { return (document.getElementById(id) || {}).value || ''; }; keepPlace(); I18N.setMe({ name: v('me-name'), city: v('me-city'), job: v('me-job'), hobby: v('me-hobby') }); },
   genderSet: function (el) { if (el.dataset.g !== I18N.gender()) { keepPlace(); I18N.setGender(el.dataset.g); } },
   repSet: function (el) { var n = +el.dataset.n; if (S.trackCfg.mode === 'A') U.settings.repA = n; else U.settings.repB = n; save('settings'); if (S.track) { trackStop(true); } render(); },
   trackPlay: function () { S.trackCfg.once = false; trackPlay(); },

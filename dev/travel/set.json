@@ -1,5 +1,5 @@
 {
- "v": "t3",
+ "v": "t4",
  "note": "Travel set (d26): generic travel phrases, public and unencrypted by the owner's choice (2026-11-27). Edit here, then run node dev/tools/travel.cjs; a text change bumps v. gloss (d69): the word box, per source then target language: k words, p phrases that mean something together, s a word that means something else in one line; [okunuş, karşılık, not].",
  "answers": {
   "t1": {
@@ -65,6 +65,10 @@
        "Excusez-moi",
        "j'ai une"
       ]
+     },
+     "tu": {
+      "es": "Disculpa, tengo una pregunta.",
+      "fr": "Excuse-moi, j'ai une question."
      }
     },
     {
@@ -110,6 +114,10 @@
        "Pourriez-vous",
        "un peu plus"
       ]
+     },
+     "tu": {
+      "es": "¿Podrías hablar un poco más despacio?",
+      "fr": "Tu pourrais parler un peu plus lentement ?"
      }
     },
     {
@@ -130,6 +138,10 @@
       "fr": [
        "Parlez-vous"
       ]
+     },
+     "tu": {
+      "es": "¿Hablas inglés?",
+      "fr": "Tu parles anglais ?"
      }
     },
     {
@@ -151,6 +163,10 @@
       "fr": [
        "Pourriez-vous"
       ]
+     },
+     "tu": {
+      "es": "¿Podrías escribirlo?",
+      "fr": "Tu pourrais l'écrire ?"
      }
     },
     {
@@ -174,6 +190,9 @@
        "Bonne journée",
        "à bientôt"
       ]
+     },
+     "tu": {
+      "es": "Que tengas un buen día, hasta pronto."
      }
     }
    ]
@@ -500,6 +519,10 @@
       "fr": [
        "Pouvez-vous me le montrer"
       ]
+     },
+     "tu": {
+      "es": "¿Me lo puedes mostrar en el mapa?",
+      "fr": "Tu peux me le montrer sur la carte ?"
      }
     },
     {
@@ -523,6 +546,10 @@
        "Allez tout droit",
        "tournez à gauche"
       ]
+     },
+     "tu": {
+      "es": "Sigue recto y luego gira a la izquierda.",
+      "fr": "Va tout droit, puis tourne à gauche."
      }
     },
     {
@@ -544,6 +571,30 @@
       "fr": [
        "Je crois que"
       ]
+     }
+    },
+    {
+     "id": "t4-06",
+     "tr": "İkinci sokaktan sağa dönün.",
+     "en": "Take the second street on the right.",
+     "es": "Gire a la derecha en la segunda calle.",
+     "fr": "Prenez la deuxième rue à droite.",
+     "tier": "",
+     "intent": "Sağa dönme",
+     "mks": {
+      "en": [
+       "on the right"
+      ],
+      "es": [
+       "a la derecha"
+      ],
+      "fr": [
+       "à droite"
+      ]
+     },
+     "tu": {
+      "es": "Gira a la derecha en la segunda calle.",
+      "fr": "Prends la deuxième rue à droite."
      }
     }
    ]
@@ -986,6 +1037,10 @@
       "fr": [
        "Aidez-moi"
       ]
+     },
+     "tu": {
+      "es": "¡Ayúdame, por favor!",
+      "fr": "Aide-moi, s'il te plaît !"
      }
     },
     {
@@ -1068,6 +1123,106 @@
       ],
       "fr": [
        "Appelez la"
+      ]
+     },
+     "tu": {
+      "es": "Llama a la policía, por favor.",
+      "fr": "Appelle la police, s'il te plaît."
+     }
+    }
+   ]
+  },
+  "t9": {
+   "q": "Tanışma",
+   "qtr": "Tanışma",
+   "order": 9,
+   "tag": "Tanışma",
+   "lines": [
+    {
+     "id": "t9-01",
+     "need": "name",
+     "tr": "Benim adım {name}. Ya sizin?",
+     "en": "My name is {name}. And yours?",
+     "es": "Me llamo {name}. ¿Y usted?",
+     "fr": "Je m'appelle {name}. Et vous ?",
+     "tier": "",
+     "intent": "Ad",
+     "mks": {
+      "en": [
+       "My name is"
+      ],
+      "es": [
+       "Me llamo"
+      ],
+      "fr": [
+       "Je m'appelle"
+      ]
+     },
+     "tu": {
+      "es": "Me llamo {name}. ¿Y tú?",
+      "fr": "Je m'appelle {name}. Et toi ?"
+     }
+    },
+    {
+     "id": "t9-02",
+     "need": "city",
+     "tr": "{city:den} geliyorum.",
+     "en": "I'm from {city}.",
+     "es": "Soy de {city}.",
+     "fr": "Je viens {city:de}.",
+     "tier": "",
+     "intent": "Memleket",
+     "mks": {
+      "en": [
+       "I'm from"
+      ],
+      "es": [
+       "Soy de"
+      ],
+      "fr": [
+       "Je viens"
+      ]
+     }
+    },
+    {
+     "id": "t9-03",
+     "need": "job",
+     "tr": "{job} olarak çalışıyorum.",
+     "en": "I work as {job}.",
+     "es": "Trabajo como {job}.",
+     "fr": "Je travaille comme {job}.",
+     "tier": "",
+     "intent": "Meslek",
+     "mks": {
+      "en": [
+       "I work as"
+      ],
+      "es": [
+       "Trabajo como"
+      ],
+      "fr": [
+       "Je travaille comme"
+      ]
+     }
+    },
+    {
+     "id": "t9-04",
+     "need": "hobby",
+     "tr": "Boş zamanlarımda {hobby} seviyorum.",
+     "en": "In my free time, I like {hobby}.",
+     "es": "En mi tiempo libre, me gusta {hobby}.",
+     "fr": "Pendant mon temps libre, j'aime {hobby}.",
+     "tier": "",
+     "intent": "Hobi",
+     "mks": {
+      "en": [
+       "In my free time"
+      ],
+      "es": [
+       "me gusta"
+      ],
+      "fr": [
+       "j'aime"
       ]
      }
     }
@@ -1456,6 +1611,223 @@
    ]
   }
  ],
+ "me": {
+  "job": [
+   {
+    "id": "engineer",
+    "tr": "mühendis",
+    "en": "an engineer",
+    "es": [
+     "ingeniero",
+     "ingeniera"
+    ],
+    "fr": [
+     "ingénieur",
+     "ingénieure"
+    ]
+   },
+   {
+    "id": "software",
+    "tr": "yazılım mühendisi",
+    "en": "a software engineer",
+    "es": [
+     "ingeniero de software",
+     "ingeniera de software"
+    ],
+    "fr": [
+     "ingénieur logiciel",
+     "ingénieure logiciel"
+    ]
+   },
+   {
+    "id": "student",
+    "tr": "öğrenci",
+    "line": {
+     "tr": "Öğrenciyim.",
+     "en": "I'm a student.",
+     "es": "Soy estudiante.",
+     "fr": [
+      "Je suis étudiant.",
+      "Je suis étudiante."
+     ]
+    },
+    "mks": {
+     "en": [
+      "I'm a student"
+     ],
+     "es": [
+      "Soy estudiante"
+     ],
+     "fr": [
+      "Je suis"
+     ]
+    }
+   },
+   {
+    "id": "teacher",
+    "tr": "öğretmen",
+    "en": "a teacher",
+    "es": [
+     "profesor",
+     "profesora"
+    ],
+    "fr": [
+     "professeur",
+     "professeure"
+    ]
+   },
+   {
+    "id": "doctor",
+    "tr": "doktor",
+    "en": "a doctor",
+    "es": [
+     "médico",
+     "médica"
+    ],
+    "fr": [
+     "médecin",
+     "médecin"
+    ]
+   },
+   {
+    "id": "nurse",
+    "tr": "hemşire",
+    "en": "a nurse",
+    "es": [
+     "enfermero",
+     "enfermera"
+    ],
+    "fr": [
+     "infirmier",
+     "infirmière"
+    ]
+   },
+   {
+    "id": "accountant",
+    "tr": "muhasebeci",
+    "en": "an accountant",
+    "es": [
+     "contable",
+     "contable"
+    ],
+    "fr": [
+     "comptable",
+     "comptable"
+    ]
+   },
+   {
+    "id": "sales",
+    "tr": "satış temsilcisi",
+    "en": "a sales representative",
+    "es": [
+     "representante de ventas",
+     "representante de ventas"
+    ],
+    "fr": [
+     "commercial",
+     "commerciale"
+    ]
+   },
+   {
+    "id": "designer",
+    "tr": "tasarımcı",
+    "en": "a designer",
+    "es": [
+     "diseñador",
+     "diseñadora"
+    ],
+    "fr": [
+     "designer",
+     "designer"
+    ]
+   },
+   {
+    "id": "cook",
+    "tr": "aşçı",
+    "en": "a cook",
+    "es": [
+     "cocinero",
+     "cocinera"
+    ],
+    "fr": [
+     "cuisinier",
+     "cuisinière"
+    ]
+   }
+  ],
+  "hobby": [
+   {
+    "id": "reading",
+    "tr": "kitap okumayı",
+    "en": "reading",
+    "es": "leer",
+    "fr": "lire"
+   },
+   {
+    "id": "hiking",
+    "tr": "yürüyüş yapmayı",
+    "en": "hiking",
+    "es": "hacer senderismo",
+    "fr": "faire de la randonnée"
+   },
+   {
+    "id": "cooking",
+    "tr": "yemek yapmayı",
+    "en": "cooking",
+    "es": "cocinar",
+    "fr": "cuisiner"
+   },
+   {
+    "id": "travel",
+    "tr": "seyahat etmeyi",
+    "en": "traveling",
+    "es": "viajar",
+    "fr": "voyager"
+   },
+   {
+    "id": "music",
+    "tr": "müzik dinlemeyi",
+    "en": "listening to music",
+    "es": "escuchar música",
+    "fr": "écouter de la musique"
+   },
+   {
+    "id": "photos",
+    "tr": "fotoğraf çekmeyi",
+    "en": "taking photos",
+    "es": "hacer fotos",
+    "fr": "prendre des photos"
+   },
+   {
+    "id": "swimming",
+    "tr": "yüzmeyi",
+    "en": "swimming",
+    "es": "nadar",
+    "fr": "nager"
+   },
+   {
+    "id": "soccer",
+    "tr": "futbol oynamayı",
+    "en": "playing soccer",
+    "es": "jugar al fútbol",
+    "fr": "jouer au foot"
+   },
+   {
+    "id": "running",
+    "tr": "koşmayı",
+    "en": "running",
+    "es": "correr",
+    "fr": "courir"
+   },
+   {
+    "id": "movies",
+    "tr": "film izlemeyi",
+    "en": "watching movies",
+    "es": "ver películas",
+    "fr": "regarder des films"
+   }
+  ]
+ },
  "gloss": {
   "tr": {
    "en": {
@@ -1594,7 +1966,37 @@
      "working": ["uörking", "çalışıyor"],
      "would": ["uud", "-erdi (rica)", "l okunmaz"],
      "write": ["rayt", "yazmak", "w okunmaz"],
-     "you": ["yu", "sen, siz"]
+     "you": ["yu", "sen, siz"],
+     "accountant": ["ıkauntınt", "muhasebeci"],
+     "an": ["en", "bir", "a yerine, sesliden önce"],
+     "as": ["ez", "olarak; gibi"],
+     "cook": ["kuk", "aşçı; pişirmek"],
+     "cooking": ["kuking", "yemek yapmak"],
+     "designer": ["dizaynır", "tasarımcı"],
+     "engineer": ["encinir", "mühendis"],
+     "free": ["fri", "boş; serbest; bedava"],
+     "hiking": ["hayking", "doğa yürüyüşü"],
+     "listening": ["lisıning", "dinlemek"],
+     "movies": ["muviz", "filmler"],
+     "music": ["myuzik", "müzik"],
+     "name": ["neym", "ad, isim"],
+     "nurse": ["nörs", "hemşire"],
+     "photos": ["fotoz", "fotoğraflar"],
+     "playing": ["pleying", "oynamak"],
+     "reading": ["riding", "okumak"],
+     "representative": ["reprizentıtiv", "temsilci"],
+     "running": ["raning", "koşmak"],
+     "sales": ["seylz", "satış"],
+     "soccer": ["sakır", "futbol", "Amerikan İngilizcesi; İngiltere'de football"],
+     "software": ["softver", "yazılım"],
+     "student": ["studınt", "öğrenci"],
+     "swimming": ["swiming", "yüzmek"],
+     "taking": ["teyking", "almak; (fotoğraf) çekmek"],
+     "teacher": ["tiçır", "öğretmen"],
+     "traveling": ["trevıling", "seyahat etmek"],
+     "watching": ["woçing", "izlemek"],
+     "work": ["wörk", "çalışmak; iş"],
+     "yours": ["yorz", "seninki, sizinki"]
     },
     "p": {
      "thank you": ["≈ tenk yu", "teşekkür ederim"],
@@ -1616,7 +2018,17 @@
      "what time": ["uat taym", "saat kaçta"],
      "air conditioning": ["er kındişınıng", "klima"],
      "city center": ["siti sentır", "şehir merkezi"],
-     "carry-on bag": ["keri on beg", "el bagajı"]
+     "carry-on bag": ["keri on beg", "el bagajı"],
+     "my name is": ["may neym iz", "benim adım"],
+     "and yours": ["end yorz", "ya sizinki?"],
+     "i work as": ["ay wörk ez", "… olarak çalışıyorum"],
+     "in my free time": ["in may fri taym", "boş zamanlarımda"],
+     "listening to music": ["lisıning tu myuzik", "müzik dinlemek"],
+     "taking photos": ["teyking fotoz", "fotoğraf çekmek"],
+     "watching movies": ["woçing muviz", "film izlemek"],
+     "playing soccer": ["pleying sakır", "futbol oynamak"],
+     "sales representative": ["seylz reprizentıtiv", "satış temsilcisi"],
+     "software engineer": ["softver encinir", "yazılım mühendisi"]
     },
     "s": {
 
@@ -1770,7 +2182,44 @@
      "ventanilla": ["bentaniya", "(küçük) pencere", "v, b gibi; ll, y gibi"],
      "vuelo": ["buelo", "uçuş", "v, b gibi"],
      "wifi": ["uifi", "Wi-Fi"],
-     "y": ["i", "ve"]
+     "y": ["i", "ve"],
+     "cocinar": ["kosinar", "yemek yapmak", "İspanya'da c peltek"],
+     "cocinera": ["kosinera", "aşçı", "kadın biçimi"],
+     "cocinero": ["kosinero", "aşçı", "İspanya'da c peltek"],
+     "como": ["komo", "olarak; gibi"],
+     "contable": ["kontable", "muhasebeci"],
+     "correr": ["korer", "koşmak", "rr: titrek r"],
+     "diseñador": ["disenyador", "tasarımcı", "ñ: ny"],
+     "diseñadora": ["disenyadora", "tasarımcı", "kadın biçimi"],
+     "enfermera": ["enfermera", "hemşire", "kadın biçimi"],
+     "enfermero": ["enfermero", "hemşire"],
+     "escuchar": ["eskuçar", "dinlemek"],
+     "estudiante": ["estudyante", "öğrenci"],
+     "fotos": ["fotos", "fotoğraflar"],
+     "fútbol": ["futbol", "futbol"],
+     "gusta": ["gusta", "hoşa gider", "me gusta: hoşuma gidiyor"],
+     "hacer": ["aser", "yapmak", "h okunmaz; İspanya'da c peltek"],
+     "ingeniera": ["inheniera", "mühendis", "kadın biçimi; g: hırıltılı h"],
+     "ingeniero": ["inheniero", "mühendis", "g: hırıltılı h"],
+     "jugar": ["hugar", "oynamak", "j: hırıltılı h"],
+     "leer": ["leer", "okumak"],
+     "llamo": ["yamo", "(adım) …", "ll, y gibi; me llamo: adım"],
+     "médica": ["medika", "doktor", "kadın biçimi"],
+     "música": ["musika", "müzik"],
+     "nadar": ["nadar", "yüzmek"],
+     "películas": ["pelikulas", "filmler"],
+     "profesor": ["profesor", "öğretmen"],
+     "profesora": ["profesora", "öğretmen", "kadın biçimi"],
+     "representante": ["representante", "temsilci"],
+     "senderismo": ["senderismo", "doğa yürüyüşü"],
+     "software": ["softuer", "yazılım"],
+     "soy": ["soy", "ben …im"],
+     "tiempo": ["tyempo", "zaman"],
+     "trabajo": ["trabaho", "çalışıyorum; iş", "j: hırıltılı h"],
+     "usted": ["usted", "siz", "nazik hitap"],
+     "ventas": ["bentas", "satış", "v, b gibi"],
+     "ver": ["ber", "görmek; izlemek", "v, b gibi"],
+     "viajar": ["byahar", "seyahat etmek", "v, b gibi; j: hırıltılı h"]
     },
     "p": {
      "buenos días": ["buenos dias", "günaydın"],
@@ -1791,7 +2240,21 @@
      "siga recto": ["siga rekto", "düz gidin"],
      "me he perdido": ["me e perdido", "kayboldum"],
      "cuánto cuesta": ["kuanto kuesta", "kaç para"],
-     "a qué hora": ["a ke ora", "saat kaçta"]
+     "a qué hora": ["a ke ora", "saat kaçta"],
+     "me llamo": ["me yamo", "adım"],
+     "y usted": ["i usted", "ya siz?"],
+     "soy de": ["soy de", "…lıyım (oralıyım)"],
+     "trabajo como": ["trabaho komo", "… olarak çalışıyorum"],
+     "tiempo libre": ["tyempo libre", "boş zaman"],
+     "me gusta": ["me gusta", "seviyorum, hoşuma gidiyor"],
+     "hacer senderismo": ["aser senderismo", "doğa yürüyüşü yapmak"],
+     "hacer fotos": ["aser fotos", "fotoğraf çekmek"],
+     "jugar al fútbol": ["hugar al futbol", "futbol oynamak"],
+     "escuchar música": ["eskuçar musika", "müzik dinlemek"],
+     "ver películas": ["ber pelikulas", "film izlemek"],
+     "representante de ventas": ["representante de bentas", "satış temsilcisi"],
+     "ingeniero de software": ["inheniero de softuer", "yazılım mühendisi"],
+     "ingeniera de software": ["inheniera de softuer", "yazılım mühendisi", "kadın biçimi"]
     },
     "s": {
 
@@ -1950,7 +2413,44 @@
      "écrire": ["ekrir", "yazmak"],
      "était": ["ete", "…ydi"],
      "désolée": ["dezole", "özür dilerim", "kadın biçimi; désolé ile aynı okunur"],
-     "perdue": ["perdü", "kaybolmuş", "kadın biçimi; perdu ile aynı okunur"]
+     "perdue": ["perdü", "kaybolmuş", "kadın biçimi; perdu ile aynı okunur"],
+     "aime": ["em", "seviyorum"],
+     "comme": ["kom", "olarak; gibi"],
+     "commercial": ["komersyal", "satış temsilcisi"],
+     "commerciale": ["komersyal", "satış temsilcisi", "kadın biçimi; aynı okunur"],
+     "comptable": ["kontabl", "muhasebeci", "p okunmaz"],
+     "courir": ["kurir", "koşmak"],
+     "cuisiner": ["küizine", "yemek yapmak"],
+     "cuisinier": ["küizinye", "aşçı"],
+     "cuisinière": ["küizinyer", "aşçı", "kadın biçimi"],
+     "des": ["de", "(birkaç; çoğulu gösterir)"],
+     "designer": ["dizaynör", "tasarımcı"],
+     "faire": ["fer", "yapmak"],
+     "films": ["film", "filmler", "s okunmaz"],
+     "foot": ["fut", "futbol", "konuşma dili; football"],
+     "infirmier": ["≈ enfirmye", "hemşire", "in: burundan"],
+     "infirmière": ["≈ enfirmyer", "hemşire", "kadın biçimi; in: burundan"],
+     "ingénieur": ["≈ enjenyör", "mühendis", "in: burundan"],
+     "ingénieure": ["≈ enjenyör", "mühendis", "kadın biçimi; aynı okunur"],
+     "jouer": ["jue", "oynamak"],
+     "lire": ["lir", "okumak"],
+     "logiciel": ["lojisyel", "yazılım"],
+     "m'": ["m", "beni; kendimi", "me, sesliden önce"],
+     "appelle": ["apel", "(adım) …", "je m'appelle: adım"],
+     "musique": ["müzik", "müzik"],
+     "nager": ["naje", "yüzmek"],
+     "pendant": ["≈ pandan", "sırasında", "an: burundan"],
+     "photos": ["foto", "fotoğraflar", "s okunmaz"],
+     "professeur": ["profesör", "öğretmen"],
+     "professeure": ["profesör", "öğretmen", "kadın biçimi; aynı okunur"],
+     "randonnée": ["≈ randone", "doğa yürüyüşü", "an: burundan"],
+     "regarder": ["rögarde", "izlemek"],
+     "travaille": ["travay", "çalışıyorum"],
+     "viens": ["≈ vyen", "geliyorum", "en: burundan"],
+     "voyager": ["vuayaje", "seyahat etmek"],
+     "écouter": ["ekute", "dinlemek"],
+     "étudiant": ["≈ etüdyan", "öğrenci", "an: burundan; t okunmaz"],
+     "étudiante": ["≈ etüdyant", "öğrenci", "kadın biçimi"]
     },
     "p": {
      "merci beaucoup": ["mersi boku", "çok teşekkürler"],
@@ -1977,7 +2477,21 @@
      "c' était": ["sete", "…ydi"],
      "j' ai besoin": ["≈ je bözuen", "ihtiyacım var", "oin: burundan"],
      "combien ça coûte": ["≈ kombyen sa kut", "kaç para", "om ve en: burundan"],
-     "la plus proche": ["la plü proş", "en yakın"]
+     "la plus proche": ["la plü proş", "en yakın"],
+     "je m' appelle": ["jö mapel", "adım"],
+     "et vous": ["e vu", "ya siz?"],
+     "je viens de": ["≈ jö vyen dö", "… geliyorum (oralıyım)", "en: burundan"],
+     "je viens d'": ["≈ jö vyen d", "… geliyorum (oralıyım)", "sesliyle başlayan şehirden önce"],
+     "je travaille comme": ["jö travay kom", "… olarak çalışıyorum"],
+     "pendant mon temps libre": ["≈ pandan mon tan libr", "boş zamanlarımda", "an, on, em: burundan"],
+     "j' aime": ["jem", "seviyorum"],
+     "faire de la randonnée": ["≈ fer dö la randone", "doğa yürüyüşü yapmak"],
+     "écouter de la musique": ["ekute dö la müzik", "müzik dinlemek"],
+     "prendre des photos": ["≈ prandr de foto", "fotoğraf çekmek"],
+     "jouer au foot": ["jue o fut", "futbol oynamak"],
+     "regarder des films": ["rögarde de film", "film izlemek"],
+     "ingénieur logiciel": ["≈ enjenyör lojisyel", "yazılım mühendisi"],
+     "ingénieure logiciel": ["≈ enjenyör lojisyel", "yazılım mühendisi", "kadın biçimi"]
     },
     "s": {
      "t4-03": {

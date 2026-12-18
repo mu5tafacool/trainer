@@ -12,7 +12,7 @@ const html = read('index.html'), set = JSON.parse(read('dev/travel/set.json')), 
 function swap(s, a, b) { if (s.indexOf(a) < 0) throw new Error('travel.cjs: not found in index.html: ' + a.slice(0, 60)); return s.replace(a, () => b); }
 const gl = require('./gloss.cjs').check(set, html); // d69: every word of every sentence in the word box, or no build
 if (gl.errors.length) { gl.errors.forEach((e) => console.error('gloss: ' + e)); process.exit(1); }
-const seed = JSON.stringify({ v: set.v, plain: Object.assign({ answers: set.answers }, set.kalip ? { kalip: set.kalip } : {}, set.gloss ? { gloss: set.gloss } : {}) }).replace(/</g, '\\u003c');
+const seed = JSON.stringify({ v: set.v, plain: Object.assign({ answers: set.answers }, set.kalip ? { kalip: set.kalip } : {}, set.gloss ? { gloss: set.gloss } : {}, set.me ? { me: set.me } : {}) }).replace(/</g, '\\u003c');
 let out = html;
 out = swap(out, '<head>', '<head>\n<meta name="mt-app" content="travel">');
 out = swap(out, '<title>Mülakat Trainer</title>', '<title>Seyahat Trainer</title>');
