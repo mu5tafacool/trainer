@@ -1027,6 +1027,8 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "renderSettings.trEnKartindaTurkce": "{src.code} → {tgt.code} kartında {src.name} kendiliğinden çalar",
     "renderSettings.dinlemeKartlari": "Dinleme kartları",
     "renderSettings.tekrardaEnSesTr": "Tekrarda {tgt.code} ses → {src.code} kartları da gelir",
+    "renderSettings.kelimeyiSesliOku": "Kelimeyi sesli oku",
+    "renderSettings.kelimeKutusuNotu": "Cümledeki kelimeye dokununca {tgt.name} kendiliğinden okunur; kapalıyken kutudaki düğmeyle dinlersin",
     "renderSettings.kalipVurgusu": "Kalıp vurgusu",
     "renderSettings.calismaEkranlarindaIngilizceKaliplar": "Çalışma ekranlarında {tgt.name} kalıplar mavi",
     "renderSettings.niyetVeIskelet": "Niyet ve iskelet",
@@ -3164,7 +3166,7 @@ var S = { db: null, uid: null, sample: null, answers: [], dbState: 'loading', ta
   trackCfg: { scope: 'learned', mode: 'B', shuffle: false, text: true, once: false } };
 var LOCAL = !!window.__LOCAL_TRAINER__;
 var DESKTOP = false; try { DESKTOP = window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) {}
-var U = { settings: { rateTgt: 0.9, rateSrc: 1, srcAuto: true, listen: true, tgtVoice: '', srcVoice: '', useFiles: true, voiceMode: 'auto', repA: 5, repB: 3, grp: 'all' },
+var U = { settings: { rateTgt: 0.9, rateSrc: 1, srcAuto: true, listen: true, tgtVoice: '', srcVoice: '', useFiles: true, voiceMode: 'auto', glossSay: true, repA: 5, repB: 3, grp: 'all' },
   progress: { intro: {}, reh: {}, first: null }, log: { days: {} }, tests: { list: [] }, srs: {} };
 
 /* ---------- persistence (private per-viewer docs) ---------- */
@@ -3675,7 +3677,7 @@ function glossOpen(g) {
   if (u.words) h += '<ul class="parts" aria-label="' + esc(tm('gloss.kelimeler')) + '">' + u.words.map(function (w) { var k = (GL.k || {})[w]; return '<li><b>' + esc(w) + '</b> <span>' + esc(k ? k[1] : '') + '</span></li>'; }).join('') + '</ul>';
   h += '</div><div class="acts"><button class="btn" type="button" data-i="tgt">' + lab('hearEn') + '</button><button class="btn" type="button" data-i="src">' + lab('hearTr') + '</button></div>';
   sheetOpen('glbox', h, { label: g.text, onClick: function (b) { if (b.dataset.i === 'tgt') play(g.text, TGT); else play(u.mean, SRC); } });
-  play(g.text, TGT);
+  if (U.settings.glossSay !== false) play(g.text, TGT);
 }
 /* ---- keep the screen on while studying (Screen Wake Lock; Home Screen apps on iOS 18.4+) ----
    held while a study session is open or Listen is playing; let go after 5 min without a touch (not while Listen plays);
@@ -5460,6 +5462,7 @@ function renderSettings() {
   h += '<section class="panel set"><h2>' + tm('renderSettings.akis') + '</h2>' + swList([
       swRow('set-trauto', tm('renderSettings.turkceyiSesliOku'), U.settings.srcAuto, tm('renderSettings.trEnKartindaTurkce')),
       swRow('set-listen', tm('renderSettings.dinlemeKartlari'), U.settings.listen, tm('renderSettings.tekrardaEnSesTr')),
+      GL ? swRow('set-glsay', tm('renderSettings.kelimeyiSesliOku'), U.settings.glossSay !== false, tm('renderSettings.kelimeKutusuNotu')) : '',
       swRow('set-hl', tm('renderSettings.kalipVurgusu'), kpOn(), tm('renderSettings.calismaEkranlarindaIngilizceKaliplar')),
       swRow('set-intent', tm('renderSettings.niyetVeIskelet'), intentOn(), tm('renderSettings.yeniDeCevabinDuraklari')),
       swRow('set-dict', tm('renderSettings.soyleVeKontrolEt'), dictOn(), tm('renderSettings.tekrarVeProvaDa') + ' ' + ico('mic', 16) + tm('renderSettings.klavyeDiktesiyleSoylediginiOrijinalle'))
@@ -5713,6 +5716,7 @@ document.addEventListener('change', function (e) {
   else if (t.id === 'v-tr') { U.settings.srcVoice = t.value; pickVoices(); save('settings'); }
   else if (t.id === 'set-trauto') { U.settings.srcAuto = t.checked; save('settings'); }
   else if (t.id === 'set-listen') { U.settings.listen = t.checked; save('settings'); }
+  else if (t.id === 'set-glsay') { U.settings.glossSay = t.checked; save('settings'); }
   else if (t.id === 'set-hl') { U.settings.hl = t.checked; save('settings'); }
   else if (t.id === 'set-intent') { U.settings.intent = t.checked; save('settings'); }
   else if (t.id === 'set-files') { U.settings.useFiles = t.checked; save('settings'); }

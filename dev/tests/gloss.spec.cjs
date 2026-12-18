@@ -1,6 +1,7 @@
 'use strict';
 // d69 word box (travel): a tap on a word of a target sentence on screen opens one bottom sheet with the word or phrase,
-// okunuş, Türkçe karşılık, a note, a phrase's words and two speaker buttons; the word is spoken at once. Nothing is marked
+// okunuş, Türkçe karşılık, a note, a phrase's words and two speaker buttons; the word is spoken at once (Ayarlar can turn
+// that off; the buttons still speak). Nothing is marked
 // in the sentence. Lookup: a line's own entry, then the longest phrase, then the word (FR "carte": harita, menü, kart).
 // The sheet closes the same way everywhere: the grip, a tap outside, Esc. The interview app has no dictionary.
 const { test, expect } = require('@playwright/test');
@@ -68,6 +69,32 @@ test('a tapped word: the sheet with word, okunuş, karşılık; spoken at once; 
   expect(await page.locator('#view li.line p.en').first().evaluate((p) => p.children.length)).toBe(0);
   await box(page).locator('[data-i="src"]').click();
   await expect.poll(() => page.evaluate(() => window.__spoken.slice(-1)[0])).toBe(G.k.payer[1]);
+});
+
+test('Ayarlar "Kelimeyi sesli oku" off: the sheet opens silent, its speaker button still speaks; on again speaks at once', async ({ page }) => {
+  await open(page, 'fr');
+  const said = () => page.evaluate(() => window.__spoken.filter((t) => t === 'payer').length);
+  await page.locator('nav.tabs [data-tab="settings"]').click();
+  const sw = page.locator('#set-glsay');
+  await expect(sw).toBeChecked();
+  await page.locator('label[for="set-glsay"]').click();
+  await expect(sw).not.toBeChecked();
+  await page.locator('nav.tabs [data-tab="lines"]').click();
+  await tapWord(page, 't7-04', 'payer');
+  await expect(box(page)).toHaveClass(/open/);
+  await page.waitForTimeout(400);
+  expect(await said()).toBe(0);
+  await box(page).locator('[data-i="tgt"]').click();
+  await expect.poll(said).toBe(1);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(page.locator('#gate')).toBeHidden();
+  await page.locator('nav.tabs [data-tab="settings"]').click();
+  await expect(page.locator('#set-glsay')).not.toBeChecked(); // kept
+  await page.locator('label[for="set-glsay"]').click();
+  await page.locator('nav.tabs [data-tab="lines"]').click();
+  await tapWord(page, 't7-04', 'payer');
+  await expect.poll(said).toBe(1); // __spoken starts again after the reload
 });
 
 test('one word, three lines: carte is harita, menü and kart where it stands', async ({ page }) => {
