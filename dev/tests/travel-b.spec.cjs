@@ -1,10 +1,14 @@
 'use strict';
 // Travel B (d26): Tanışma, the 9th topic, built from the speaker's own facts (Ayarlar → Tanışma: name and city as typed,
-// job and hobby from lists); a line whose fact is missing is left out, with none the topic is gone. Turkish city
+// job and hobby found in the set's lists by typing, or the speaker's own words for each language inside the line's frame
+// when not in them); a line whose fact is missing is left out, with none the topic is gone. Turkish city
 // ablative, French de / d', job by gender, öğrenci with its own sentence. Street-form notes (ES/FR): a small grey line
 // under the target sentence, never drilled. A new line in Yol tarifi (t4-06).
 const { test, expect } = require('@playwright/test');
-const { stubSpeech } = require('./helpers.cjs');
+const fs = require('node:fs');
+const path = require('node:path');
+const { stubSpeech, ROOT } = require('./helpers.cjs');
+const ME = JSON.parse(fs.readFileSync(path.join(ROOT, 'dev/travel/set.json'), 'utf8')).me;
 
 async function open(page, lang, me, gender) {
   await stubSpeech(page);
@@ -21,22 +25,37 @@ const lines = (page, aid) => page.evaluate((aid) => { const k = 'mt2:' + window.
 async function fresh(browser, lang, me, gender) { const ctx = await browser.newContext(), page = await ctx.newPage(); await open(page, lang, me, gender); return page; }
 const DENIZ = { name: 'Deniz', city: 'İzmir', job: 'engineer', hobby: 'reading' };
 
-test('no facts: no Tanışma topic; Ayarlar has the panel with the two lists', async ({ page }) => {
-  await open(page, 'en');
+test('no facts: no Tanışma topic; job and hobby are found by typing: Türkçe with or without its letters, or the word learned', async ({ page }) => {
+  await open(page, 'fr', null, 'f');
   expect(await lines(page, 't9')).toBeNull();
   await page.locator('nav.tabs [data-tab="settings"]').click();
-  const P = page.locator('#me-panel');
+  const P = page.locator('#me-panel'), job = page.locator('#me-job'), list = page.locator('#me-job-l');
   await expect(P.locator('h2')).toHaveText('Tanışma');
-  await expect(P.locator('#me-job option')).toHaveCount(11); // Seç + 10
-  await expect(P.locator('#me-hobby option')).toHaveCount(11);
-  await expect(P.locator('#me-job option[value="student"]')).toHaveText('öğrenci');
+  await expect(list).toBeHidden();
+  await job.focus();
+  await expect(list.locator('button')).toHaveCount(ME.job.length); // empty field: the whole list
+  await expect(job).toHaveAttribute('aria-expanded', 'true');
+  await job.fill('muhendis');
+  await expect(list.locator('button')).toHaveText(['mühendis ingénieure', 'yazılım mühendisi ingénieure logiciel']); // her form, female speaker
+  await job.fill('infirm');
+  await expect(list.locator('button')).toHaveText(['hemşire infirmière']);
+  await expect(page.locator('#me-job-own')).toBeHidden(); // something in the list still fits: no own-words fields yet
+  await job.fill('ÖĞRENCİ');
+  await expect(list).toBeHidden(); // the whole name: chosen, nothing more to show
+  await expect(page.locator('#me-job-own')).toBeHidden();
+  await page.locator('#me-hobby').focus();
+  await expect(page.locator('#me-hobby-l button')).toHaveCount(ME.hobby.length);
+  await expect(list).toBeHidden();
 });
 
 test('Kaydet in Ayarlar builds the four lines in the language learned (FR, female speaker)', async ({ page }) => {
   await open(page, 'fr', null, 'f');
   await page.locator('nav.tabs [data-tab="settings"]').click();
   await page.locator('#me-name').fill('Deniz'); await page.locator('#me-city').fill('İzmir');
-  await page.locator('#me-job').selectOption('engineer'); await page.locator('#me-hobby').selectOption('hiking');
+  await page.locator('#me-job').fill('mühen'); await page.locator('#me-job-l [data-id="engineer"]').click();
+  await expect(page.locator('#me-job')).toHaveValue('mühendis');
+  await page.locator('#me-hobby').fill('yürüyüş'); await page.locator('#me-hobby').press('Enter'); // Enter takes the first match
+  await expect(page.locator('#me-hobby')).toHaveValue('yürüyüş yapmayı');
   await page.locator('[data-act="meSave"]').click();
   await page.waitForLoadState('load');
   await expect.poll(() => lines(page, 't9')).toEqual([
@@ -46,7 +65,34 @@ test('Kaydet in Ayarlar builds the four lines in the language learned (FR, femal
     ['Boş zamanlarımda yürüyüş yapmayı seviyorum.', 'Pendant mon temps libre, j\'aime faire de la randonnée.', '']]);
   await page.locator('nav.tabs [data-tab="settings"]').click();
   await expect(page.locator('#me-name')).toHaveValue('Deniz');
-  await expect(page.locator('#me-job')).toHaveValue('engineer');
+  await expect(page.locator('#me-job')).toHaveValue('mühendis');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mt2:__me')))).toEqual({ name: 'Deniz', city: 'İzmir', job: 'engineer', hobby: 'hiking' });
+});
+
+test('not in the list: the speaker writes it for each language inside the line\'s own frame; a language left empty gets no line', async ({ page, browser }) => {
+  await open(page, 'es');
+  await page.locator('nav.tabs [data-tab="settings"]').click();
+  const own = page.locator('#me-job-own');
+  await page.locator('#me-job').fill('dalgıç');
+  await expect(own).toBeVisible();
+  await expect(own.locator('label.frame')).toHaveText(['TR olarak çalışıyorum.', 'ESTrabajo como .', 'ENI work as .', 'FRJe travaille comme .']); // Türkçe, the language learned, the rest
+  await expect(page.locator('#me-job-tr')).toHaveValue('dalgıç'); // follows the search field until changed
+  await page.locator('#me-job-es').fill('buzo'); await page.locator('#me-job-en').fill('a diver');
+  await page.locator('#me-hobby').fill('yelken yapmayı'); await page.locator('#me-hobby-es').fill('navegar'); await page.locator('#me-hobby-fr').fill('faire de la voile');
+  await page.locator('[data-act="meSave"]').click();
+  await page.waitForLoadState('load');
+  await expect.poll(() => lines(page, 't9')).toEqual([
+    ['Dalgıç olarak çalışıyorum.', 'Trabajo como buzo.', ''], ['Boş zamanlarımda yelken yapmayı seviyorum.', 'En mi tiempo libre, me gusta navegar.', '']]);
+  const me = await page.evaluate(() => JSON.parse(localStorage.getItem('mt2:__me')));
+  expect(me).toEqual({ name: '', city: '', job: { tr: 'dalgıç', en: 'a diver', es: 'buzo' }, hobby: { tr: 'yelken yapmayı', es: 'navegar', fr: 'faire de la voile' } });
+  await page.locator('nav.tabs [data-tab="settings"]').click();
+  await expect(page.locator('#me-job')).toHaveValue('dalgıç');
+  await expect(own).toBeVisible();
+  await expect(page.locator('#me-job-en')).toHaveValue('a diver');
+  const fr = await fresh(browser, 'fr', me), en = await fresh(browser, 'en', me);
+  expect(await lines(fr, 't9')).toEqual([['Boş zamanlarımda yelken yapmayı seviyorum.', 'Pendant mon temps libre, j\'aime faire de la voile.', '']]);
+  expect(await lines(en, 't9')).toEqual([['Dalgıç olarak çalışıyorum.', 'I work as a diver.', '']]);
+  await fr.context().close(); await en.context().close();
 });
 
 test('Turkish ablative by the last vowel and a hard final consonant; French de before a consonant', async ({ browser }) => {
@@ -66,6 +112,10 @@ test('öğrenci has its own sentence; ES by gender; EN with a / an', async ({ br
   expect(await lines(page, 't9')).toEqual([['Hemşire olarak çalışıyorum.', 'Trabajo como enfermera.', '']]);
   page = await fresh(browser, 'en', { job: 'accountant', hobby: 'music' });
   expect(await lines(page, 't9')).toEqual([['Muhasebeci olarak çalışıyorum.', 'I work as an accountant.', ''], ['Boş zamanlarımda müzik dinlemeyi seviyorum.', 'In my free time, I like listening to music.', '']]);
+  page = await fresh(browser, 'en', { job: 'waiter' }, 'f');
+  expect(await lines(page, 't9')).toEqual([['Garson olarak çalışıyorum.', 'I work as a waitress.', '']]);
+  page = await fresh(browser, 'es', { job: 'retired' }, 'f');
+  expect(await lines(page, 't9')).toEqual([['Emekliyim.', 'Estoy jubilada.', '']]);
 });
 
 test('clearing every fact takes the topic away again', async ({ page }) => {
@@ -73,7 +123,7 @@ test('clearing every fact takes the topic away again', async ({ page }) => {
   expect((await lines(page, 't9')).length).toBe(4);
   await page.locator('nav.tabs [data-tab="settings"]').click();
   for (const id of ['#me-name', '#me-city']) await page.locator(id).fill('');
-  await page.locator('#me-job').selectOption(''); await page.locator('#me-hobby').selectOption('');
+  for (const id of ['#me-job', '#me-hobby']) await page.locator(id).fill('');
   await page.locator('[data-act="meSave"]').click();
   await page.waitForLoadState('load');
   await expect.poll(() => lines(page, 't9')).toBeNull();

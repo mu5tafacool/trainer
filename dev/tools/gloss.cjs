@@ -47,7 +47,7 @@ function check(set, html) {
     }
     for (const [lid, own] of Object.entries(G.s || {})) {
       const l = lines.find((x) => x.id === lid);
-      for (const key of Object.keys(own)) if (!l || !glossUnits(l[lang], lang, G, lid).some((u) => u.key === key)) errors.push(`${tag} ${lid}: line entry "${key}" does not fit the line`);
+      for (const key of Object.keys(own)) if (!l || !texts(set, l, lang).some((t) => glossUnits(t, lang, G, lid).some((u) => u.key === key))) errors.push(`${tag} ${lid}: line entry "${key}" does not fit the line`);
     }
     for (const kind of ['k', 'p']) Object.keys(G[kind] || {}).filter((k) => !used.has(kind + ':' + k)).forEach((k) => warnings.push(`${tag} not used yet: ${k}`));
     count[lang] = { k: Object.keys(G.k || {}).length, p: Object.keys(G.p || {}).length, s: Object.values(G.s || {}).reduce((n, o) => n + Object.keys(o).length, 0) };

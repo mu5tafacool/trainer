@@ -276,6 +276,16 @@ li.line .tr { font-size: 14.5px; }
 .set input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .mefields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 10px 0 12px; }
 .mefields label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.mepick { grid-column: 1 / -1; display: grid; gap: 6px; min-width: 0; }
+.mesug { list-style: none; margin: 0; padding: 4px; max-height: 232px; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); }
+.mesug button { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 9px 8px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: 15px var(--body); text-align: left; cursor: pointer; }
+.mesug button:hover, .mesug button:focus-visible { background: var(--accent-soft); }
+.mesug small { color: var(--muted); font-size: 13px; }
+.meown { display: grid; gap: 8px; padding: 10px; border-radius: 8px; background: var(--accent-soft); }
+.meown .hint { margin: 0; }
+.meown .frame { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 14px; color: var(--ink); }
+.meown .frame b { font: 600 11px var(--mono); color: var(--muted); min-width: 2.2em; }
+.meown .frame input[type=text] { flex: 1 1 8em; width: auto; min-width: 0; padding: 7px 8px; background: var(--card); }
 @media (max-width: 380px) { .mefields { grid-template-columns: 1fr; } }
 p.tu { margin: 4px 0 0; font-size: 13px; color: var(--muted); } /* street form: small, grey, not drilled */
 p.tu b { font-weight: 600; }
@@ -1008,7 +1018,8 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "appPanel.sehir": "Geldiğin şehir",
     "appPanel.meslek": "Meslek",
     "appPanel.hobi": "Hobi",
-    "appPanel.sec": "Seç",
+    "appPanel.ara": "Yaz ya da listeden seç",
+    "appPanel.listedeYok": "Listede yok: her dilde cümlenin içine kendin yaz. Boş bıraktığın dilde bu cümle gelmez.",
     "appPanel.kaydet": "Kaydet",
     "tu.samimi": "Samimi:",
     "appPanel.cinsiyetNotu": "Bazı dillerde cümle konuşana göre değişir (Désolé / Désolée). Belirtmezsen eril biçim gelir.",
@@ -1376,7 +1387,8 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   /* a new target language or gender: saved for this app, then the page starts again (each pair has its own store; the
      sentence set is read again so lines take the gender's form) */
   function setTgt(t) { if (APP.tgts.indexOf(t) < 0) return; try { localStorage.setItem(APP.store + '__tgt', t); } catch (e) {} location.reload(); }
-  /* Tanışma (travel): name and city as typed, job and hobby by list id; kept for the app, every language reads it */
+  /* Tanışma (travel): name and city as typed; job and hobby a list id or the speaker's own words {tr, en, …}; kept for the
+     app, every language reads it */
   function me() { var o = null; if (APP.me) try { o = JSON.parse(own('__me') || 'null'); } catch (e) {} return o && typeof o === 'object' ? o : {}; }
   function reseedAll(key, val) {
     try {
@@ -1388,7 +1400,11 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   function setGender(g) { reseedAll('__gender', g === 'f' || g === 'm' ? g : ''); }
   function setMe(o) {
     var c = function (x) { return String(x || '').replace(/[<>{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); };
-    reseedAll('__me', JSON.stringify({ name: c(o.name), city: c(o.city), job: c(o.job), hobby: c(o.hobby) }));
+    var v = function (x) { // a list id, or the speaker's own words per language (Türkçe needed)
+      if (!x || typeof x !== 'object') return c(x);
+      var w = {}; [PROFILE.src].concat(APP.tgts).forEach(function (l) { if (c(x[l])) w[l] = c(x[l]); }); return w[PROFILE.src] ? w : '';
+    };
+    reseedAll('__me', JSON.stringify({ name: c(o.name), city: c(o.city), job: v(o.job), hobby: v(o.hobby) }));
   }
   /* what the code needs to know about a language; the code asks this table, never "is it English?" */
   var LANGS = {
@@ -1587,7 +1603,11 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   function b64d(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function b64e(buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
   var SEED = JSON.parse(document.getElementById('seed').textContent);
-  window.__i18n.meLists = (SEED.plain && SEED.plain.me) || null; // Tanışma's job and hobby lists (travel)
+  window.__i18n.meLists = (function (P) { // Tanışma (travel): the job and hobby lists, and the line each fact goes into
+    if (!P || !P.me) return null;
+    var frame = {}; Object.keys(P.answers || {}).forEach(function (id) { (P.answers[id].lines || []).forEach(function (l) { if (l.need) frame[l.need] = l; }); });
+    return { job: P.me.job, hobby: P.me.hobby, frame: frame };
+  })(SEED.plain);
   window.__glossAll = (SEED.plain && SEED.plain.gloss) || null; // d69: the word box of an open set (travel); none in the interview app
   var AUDIO = JSON.parse(document.getElementById('audio-meta').textContent);
   function aesKey(raw) { return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']); }
@@ -1692,14 +1712,16 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   /* Tanışma (d26 B): a line "need"s one of the speaker's facts (Ayarlar → Tanışma) and is left out without it; with none,
      the topic is left out (d.gone). {name} and {city} as typed; {city:den} the Turkish ablative (İzmir'den, Kars'tan);
      {city:de} French de / d' (d'Istanbul); {job} and {hobby} from d.me's lists in the target's form, a job's [m, f] by
-     the speaker's gender; a job with its own "line" (öğrenci) replaces the sentence. */
+     the speaker's gender, or the speaker's own words for the language; a job with its own "line" (öğrenci) replaces
+     the sentence. */
   function trDen(w) {
     var t = w.toLocaleLowerCase(SRC).replace(/[^a-zçğıöşüâîû]/g, ''), v = (t.match(/[aeıioöuüâîû]/g) || ['a']).pop(); // the source line is Turkish
     return w + "'" + (/[fstkçşhp]$/.test(t) ? 't' : 'd') + (/[eiöüî]/.test(v) ? 'e' : 'a') + 'n';
   }
   function meLines(d, fem) {
-    var M = window.__i18n.me(), pick = function (list, id) { return (list || []).filter(function (x) { return x.id === id; })[0]; };
-    var job = pick(d.me.job, M.job), hob = pick(d.me.hobby, M.hobby), has = { name: !!M.name, city: !!M.city, job: !!job, hobby: !!hob };
+    var M = window.__i18n.me(), pick = function (list, v) { return v && typeof v === 'object' ? v : (list || []).filter(function (x) { return x.id === v; })[0]; };
+    var job = pick(d.me.job, M.job), hob = pick(d.me.hobby, M.hobby), says = function (x) { return !!x && !!(x.line || (x[SRC] && x[TGT])); };
+    var has = { name: !!M.name, city: !!M.city, job: says(job), hobby: says(hob) }; // own words without this language: no line
     var form = function (v) { return Array.isArray(v) ? v[fem ? 1 : 0] : v; };
     var cap = function (t) { return t.charAt(0).toLocaleUpperCase(SRC) + t.slice(1); };
     var fill = function (t, lang) {
@@ -5429,14 +5451,51 @@ function appPanel() {
   if (A.me && I18N.meLists) h += mePanel();
   return h;
 }
-/* Tanışma (travel): the facts its lines are built from; Kaydet saves them and the page starts again (like Konuşan) */
+/* Tanışma (travel): the facts its lines are built from; Kaydet saves them and the page starts again (like Konuşan).
+   Job and hobby: typing finds them in the set's lists (Türkçe with or without its letters, or the word in a language
+   learned); a word not in the list gets a field for each language inside that line's own frame ("I work as ___."). The
+   languages and frames come from the set, so a new language needs no code here. */
+function meFold(t) { return String(t || '').toLocaleLowerCase(SRC).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').trim(); }
+function meItems(k) { return (I18N.meLists || {})[k] || []; }
+function meExact(k, v) { var q = meFold(v); return q ? meItems(k).filter(function (x) { return meFold(x[SRC]) === q; })[0] : null; }
+function meSays(x) { var v = (x.line || x)[TGT]; return Array.isArray(v) ? v[I18N.gender() === 'f' ? 1 : 0] : v || ''; }
+function meFind(t) {
+  var k = t.dataset.me, q = meFold(t.value), it = meExact(k, t.value), box = document.getElementById('me-' + k + '-l'), own = document.getElementById('me-' + k + '-own');
+  var langs = [SRC].concat(I18N.app.tgts), hits = meItems(k).filter(function (x) {
+    return !q || meFold(langs.map(function (l) { return [].concat((x.line || x)[l] || []).join(' '); }).join(' ') + ' ' + x[SRC]).indexOf(q) >= 0;
+  });
+  box.innerHTML = hits.map(function (x) { return '<li><button type="button" role="option" data-act="mePick" data-k="' + k + '" data-id="' + esc(x.id) + '">' + esc(x[SRC]) + ' <small>' + esc(meSays(x)) + '</small></button></li>'; }).join('');
+  var typing = document.activeElement === t;
+  box.hidden = !hits.length || !!it || !typing;
+  t.setAttribute('aria-expanded', String(!box.hidden));
+  own.hidden = !!it || !q || (typing && hits.length > 0); // the own-words fields: once nothing in the list fits (or the field is left)
+  var trf = own.querySelector('[data-lang="' + SRC + '"]'); if (trf && !trf.dataset.typed) trf.value = t.value.trim();
+}
+function meVal(k) {
+  var q = ((document.getElementById('me-' + k) || {}).value || '').trim(), it = meExact(k, q), o = {};
+  if (it || !q) return it ? it.id : '';
+  document.querySelectorAll('[data-own="' + k + '"]').forEach(function (f) { o[f.dataset.lang] = f.value; });
+  o[SRC] = o[SRC] || q; return o;
+}
 function mePanel() {
-  var M = I18N.me(), L = I18N.meLists;
-  var sel = function (id, list, cur) { return '<select id="' + id + '"><option value="">' + tm('appPanel.sec') + '</option>' + list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === cur ? ' selected' : '') + '>' + esc(x.tr) + '</option>'; }).join('') + '</select>'; };
-  var inp = function (id, v) { return '<input id="' + id + '" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + esc(v || '') + '">'; };
+  var M = I18N.me(), F = I18N.meLists.frame || {};
+  var inp = function (id, v, more) { return '<input id="' + id + '" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + esc(v || '') + '"' + (more || '') + '>'; };
+  var own = function (k, w) {
+    return '<div class="meown" id="me-' + k + '-own"' + (w ? '' : ' hidden') + '><p class="hint">' + tm('appPanel.listedeYok') + '</p>' +
+      [SRC, TGT].concat(I18N.app.tgts.filter(function (l) { return l !== TGT; })).map(function (l) {
+        var p = String((F[k] || {})[l] || '{' + k + '}').replace(/\{(\w+)[^}]*\}/g, function (m, n) { return n === k ? '\u0000' : '…'; }).split('\u0000');
+        return '<label class="frame"><b>' + esc(l.toLocaleUpperCase(SRC)) + '</b><span>' + esc(p[0]) + '</span>' +
+          inp('me-' + k + '-' + l, w && w[l], ' data-own="' + k + '" data-lang="' + l + '"' + (w ? ' data-typed="1"' : '')) + '<span>' + esc(p[1] || '') + '</span></label>';
+      }).join('') + '</div>';
+  };
+  var pick = function (k, label) {
+    var v = M[k], w = v && typeof v === 'object' ? v : null, it = w ? null : meItems(k).filter(function (x) { return x.id === v; })[0];
+    return '<div class="mepick"><label>' + label + inp('me-' + k, w ? w[SRC] : it ? it[SRC] : '', ' data-me="' + k + '" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="me-' + k + '-l" placeholder="' + esc(tm('appPanel.ara')) + '"') + '</label>' +
+      '<ul class="mesug" id="me-' + k + '-l" role="listbox" hidden></ul>' + own(k, w) + '</div>';
+  };
   return '<section class="panel set" id="me-panel"><h2>' + tm('appPanel.tanisma') + '</h2><p class="hint">' + tm('appPanel.tanismaNotu') + '</p><div class="mefields">' +
     '<label>' + tm('appPanel.ad') + inp('me-name', M.name) + '</label><label>' + tm('appPanel.sehir') + inp('me-city', M.city) + '</label>' +
-    '<label>' + tm('appPanel.meslek') + sel('me-job', L.job, M.job) + '</label><label>' + tm('appPanel.hobi') + sel('me-hobby', L.hobby, M.hobby) + '</label></div>' +
+    pick('job', tm('appPanel.meslek')) + pick('hobby', tm('appPanel.hobi')) + '</div>' +
     '<button class="btn primary wide" data-act="meSave">' + tm('appPanel.kaydet') + '</button></section>';
 }
 function renderSettings() {
@@ -5649,7 +5708,8 @@ var ACT = {
   thinkSet: function (el) { U.settings.think = el.dataset.t; save('settings'); render(); },
   trFirstSet: function (el) { U.settings.srcFirst = el.dataset.t; save('settings'); render(); },
   tgtSet: function (el) { if (el.dataset.l !== TGT) { keepPlace(); I18N.setTgt(el.dataset.l); } },
-  meSave: function () { var v = function (id) { return (document.getElementById(id) || {}).value || ''; }; keepPlace(); I18N.setMe({ name: v('me-name'), city: v('me-city'), job: v('me-job'), hobby: v('me-hobby') }); },
+  meSave: function () { var v = function (id) { return (document.getElementById(id) || {}).value || ''; }; keepPlace(); I18N.setMe({ name: v('me-name'), city: v('me-city'), job: meVal('job'), hobby: meVal('hobby') }); },
+  mePick: function (el) { var t = document.getElementById('me-' + el.dataset.k), it = meItems(el.dataset.k).filter(function (x) { return x.id === el.dataset.id; })[0]; if (t && it) { t.value = it[SRC]; meFind(t); } },
   genderSet: function (el) { if (el.dataset.g !== I18N.gender()) { keepPlace(); I18N.setGender(el.dataset.g); } },
   repSet: function (el) { var n = +el.dataset.n; if (S.trackCfg.mode === 'A') U.settings.repA = n; else U.settings.repB = n; save('settings'); if (S.track) { trackStop(true); } render(); },
   trackPlay: function () { S.trackCfg.once = false; trackPlay(); },
@@ -5733,13 +5793,21 @@ document.addEventListener('change', function (e) {
 });
 document.addEventListener('input', function (e) {
   var t = e.target, o;
+  if (t.dataset.me) { meFind(t); return; }
+  if (t.dataset.own) { t.dataset.typed = 1; return; }
   if (t.id === 'dict' && S.sess) { S.sess.dictText = t.value; return; }
   if (t.id === 'reset-ok') { var bt = document.getElementById('reset-do'); if (bt) bt.disabled = !resetOkTyped(); return; }
   if (t.id === 'rate-en') { U.settings.rateTgt = +t.value; o = document.getElementById('rate-en-o'); if (o) o.textContent = (+t.value).toFixed(2) + '×'; save('settings'); }
   else if (t.id === 'rate-tr') { U.settings.rateSrc = +t.value; o = document.getElementById('rate-tr-o'); if (o) o.textContent = (+t.value).toFixed(2) + '×'; save('settings'); }
 });
-document.addEventListener('focusout', function () { setTimeout(function () { if (S.pending) softRender(); }, 50); });
+document.addEventListener('focusout', function (e) { var t = e.target; setTimeout(function () { if (t.dataset && t.dataset.me && t.isConnected) meFind(t); if (S.pending) softRender(); }, 50); });
+document.addEventListener('focusin', function (e) { if (e.target.dataset && e.target.dataset.me) meFind(e.target); });
+document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.mesug')) e.preventDefault(); }); // a tap on the list keeps the field focused
 document.addEventListener('keydown', function (e) {
+  var me = e.target.dataset && e.target.dataset.me && document.getElementById('me-' + e.target.dataset.me + '-l');
+  if (me && !me.hidden && (e.key === 'Enter' || e.key === 'Escape')) { // Enter takes the first match, Escape closes the list
+    e.preventDefault(); var b = me.querySelector('button'); if (e.key === 'Enter' && b) b.click(); else { me.hidden = true; e.target.setAttribute('aria-expanded', 'false'); } return;
+  }
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   if (!S.sess && S.tab === 'track' && S.track && !e.metaKey && !e.ctrlKey && !e.altKey) {
     if (e.key === 'ArrowLeft') { e.preventDefault(); trackJump(-1); return; }
