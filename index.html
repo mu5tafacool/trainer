@@ -449,7 +449,21 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
 .idrawer ol svg { width: 18px; height: 18px; vertical-align: -3px; color: var(--accent); }
 .idrawer .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .idrawer .acts.one { grid-template-columns: 1fr; }
+.idrawer .grip { border: 0; padding: 0; cursor: pointer; touch-action: none; }
+.idrawer .grip::before { content: ""; position: absolute; inset: -12px -40px; } /* a bigger target than the line it draws */
+.idrawer .grip { position: relative; }
 @media (prefers-reduced-motion: reduce) { .idrawer { transition: none; } }
+/* d69 word box: word · okunuş · Türkçe karşılık, a note, a phrase's words, two speaker buttons */
+.glw { display: grid; gap: 4px; }
+.glw .gt { font-family: var(--display); font-size: 21px; font-weight: 600; }
+.glw .hd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.glw .ok { color: var(--muted); font-size: 15px; } /* okunuş beside the word, karşılık below: never read as one */
+.glw .mean { font-size: 17px; }
+.glw .note { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+.glw .parts { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 14px; }
+.glw .parts b { font-weight: 600; }
+.glw .parts span { color: var(--muted); }
+.gl #view p.en:not(.masked) { cursor: pointer; }
 
 /* Pressed: every control shows the touch at once, as iPhone controls do: a tint and a slight shrink (tint only when motion is
    reduced). iOS Safari applies :active only while the page listens to touchstart; that listener sits next to the click handler. */
@@ -1217,6 +1231,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "steps.safariMenuCubugundaDosya": "Safari menü çubuğunda <b>Dosya</b>'yı açın.",
     "steps.dockAEkleYi": "<b>Dock'a Ekle</b>'yi seçin.",
     "open.kapat": "Kapat",
+    "gloss.kelimeler": "Kelimeler",
     "open.yukle": "Yükle",
     "btn.tabToday": "Bugün",
     "btn.tabReh": "Prova",
@@ -1547,6 +1562,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   function b64d(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function b64e(buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
   var SEED = JSON.parse(document.getElementById('seed').textContent);
+  window.__glossAll = (SEED.plain && SEED.plain.gloss) || null; // d69: the word box of an open set (travel); none in the interview app
   var AUDIO = JSON.parse(document.getElementById('audio-meta').textContent);
   function aesKey(raw) { return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']); }
   function deriveRaw(pass) {
@@ -3503,6 +3519,100 @@ function sayRounds(p, o) {
 }
 window.__timing = { speakMs: speakMs, echoMs: echoMs, recallMs: recallMs, fluentMs: fluentMs }; // read by the tests
 function play(text, lang) { stopAudio(); var tok = audioTok; return wait(60, tok).then(function () { return speak(text, lang, tok); }); }
+/* gloss:start (d69). Pure, no page: dev/tools/gloss.cjs runs this same text for its check, so the app and the check agree.
+   A dictionary for one language pair: k words (each once), p phrases that mean something together, s a word or phrase that
+   means something else in one line ({line id: {key: karşılık}}); an entry is [okunuş, karşılık, note?]. Keys are lowercase.
+   glossToks: the words of a text with where they stand (French l' d' j' n' s' c' qu' are words of their own).
+   glossUnits: the text as words and phrases; the longest phrase wins, a line's own entry wins over both. */
+function glossToks(text, lang) {
+  var s = String(text).replace(/\u2019/g, "'"), re = /[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF']+(?:-[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]+)*/g, out = [], m;
+  while ((m = re.exec(s))) {
+    var w = m[0], a = m.index, el = lang === 'fr' && /^((?:qu|[ldjnsc])')(.+)$/i.exec(w);
+    if (el) { out.push({ w: el[1].toLowerCase(), a: a, b: a + el[1].length }); a += el[1].length; w = el[2]; }
+    if (w) out.push({ w: w.toLowerCase(), a: a, b: a + w.length });
+  }
+  return out;
+}
+function glossUnits(text, lang, G, lid) {
+  var t = glossToks(text, lang), out = [], own = (G.s || {})[lid] || {}, max = 1;
+  Object.keys(G.p || {}).forEach(function (k) { max = Math.max(max, k.split(' ').length); });
+  for (var i = 0; i < t.length;) {
+    var n = Math.min(max, t.length - i), key, kind = 'k';
+    for (; n > 1; n--) { key = t.slice(i, i + n).map(function (x) { return x.w; }).join(' '); if ((G.p || {})[key]) { kind = 'p'; break; } }
+    if (kind === 'k') { n = 1; key = t[i].w; }
+    var e = (kind === 'p' ? G.p : G.k || {})[key] || null;
+    out.push({ key: key, kind: kind, a: t[i].a, b: t[i + n - 1].b, e: e, mean: own[key] || (e && e[1]) || '',
+      words: kind === 'p' ? t.slice(i, i + n).map(function (x) { return x.w; }) : null });
+    i += n;
+  }
+  return out;
+}
+/* gloss:end */
+
+/* ---- the sheet: one bottom drawer for every use (install, the word box, later ones), closed the same way everywhere:
+   a tap on the grip or a drag down, a tap outside it, Esc. One open at a time; opening another replaces it.
+   sheetOpen(id, html, {label, onClick(el, e), onClose(how)}); sheetClose(how). ---- */
+var SHEET = { el: null, onClose: null, y0: null };
+function sheetOpen(id, html, o) {
+  o = o || {};
+  if (SHEET.el && SHEET.el.classList.contains('open')) sheetClose('replace');
+  var el = SHEET.el;
+  if (!el) {
+    el = SHEET.el = document.createElement('div'); el.className = 'idrawer'; el.setAttribute('role', 'dialog');
+    el.addEventListener('click', function (e) {
+      if (e.target.closest('.grip')) { sheetClose('grip'); return; }
+      var b = e.target.closest('[data-i]'); if (b && SHEET.onClick) SHEET.onClick(b, e);
+    });
+    el.addEventListener('touchstart', function (e) { SHEET.y0 = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchmove', function (e) { if (SHEET.y0 == null) return; var dy = Math.max(0, e.touches[0].clientY - SHEET.y0); el.style.transform = dy ? 'translateY(' + dy + 'px)' : ''; }, { passive: true });
+    el.addEventListener('touchend', function (e) { var dy = SHEET.y0 == null ? 0 : e.changedTouches[0].clientY - SHEET.y0; SHEET.y0 = null; el.style.transform = ''; if (dy > 60) sheetClose('drag'); });
+    document.body.appendChild(el);
+  }
+  el.id = id; SHEET.onClose = o.onClose || null; SHEET.onClick = o.onClick || null;
+  if (o.label) el.setAttribute('aria-label', o.label); else el.removeAttribute('aria-label');
+  if (o.labelledby) el.setAttribute('aria-labelledby', o.labelledby); else el.removeAttribute('aria-labelledby');
+  var own = html.indexOf('data-i="close"') >= 0; // a sheet with its own Kapat: the grip is for the finger only, one Kapat for a screen reader
+  el.innerHTML = '<div class="sheet"><button class="grip" type="button" ' + (own ? 'aria-hidden="true" tabindex="-1"' : 'aria-label="' + esc(tm('open.kapat')) + '"') + '></button>' + html + '</div>';
+  requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('open'); }); });
+  return el;
+}
+function sheetClose(how) {
+  var el = SHEET.el; if (!el || !el.classList.contains('open')) return;
+  el.classList.remove('open'); var f = SHEET.onClose; SHEET.onClose = SHEET.onClick = null; if (f) f(how || 'close');
+}
+document.addEventListener('pointerdown', function (e) { if (SHEET.el && SHEET.el.classList.contains('open') && !SHEET.el.contains(e.target)) sheetClose('outside'); }, true);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && SHEET.el && SHEET.el.classList.contains('open')) { e.stopPropagation(); sheetClose('esc'); } }, true);
+window.__sheet = { open: sheetOpen, close: sheetClose };
+
+/* ---- d69 word box: in an open set with a dictionary, a tap on a word of a target sentence that is on screen (not masked,
+   not in Hız testi) opens the sheet: word or phrase · okunuş · Türkçe karşılık, its note, a phrase's words, and two speaker
+   buttons; the word is spoken at once. No marks on the text: the sentence looks the same. Only sentences of the set. ---- */
+var GL = (window.__glossAll && window.__glossAll[SRC] && window.__glossAll[SRC][TGT]) || null, GL_LINES = null;
+if (GL) document.documentElement.classList.add('gl');
+function glossLine(text) {
+  if (!GL_LINES) { GL_LINES = {}; (S.answers || []).forEach(function (a) { a.lines.forEach(function (l) { GL_LINES[String(l[TGT]).trim()] = l.id; }); }); }
+  return GL_LINES[String(text).trim()];
+}
+function glossAt(e) {
+  if (!GL || (S.sess && S.sess.type === 'test')) return null;
+  var p = e.target.closest && e.target.closest('#view p.en'); if (!p || p.classList.contains('masked')) return null;
+  var text = p.textContent, lid = glossLine(text); if (!lid) return null;
+  var r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null, node, off;
+  if (r) { node = r.startContainer; off = r.startOffset; }
+  else if (document.caretPositionFromPoint) { var cp = document.caretPositionFromPoint(e.clientX, e.clientY); if (cp) { node = cp.offsetNode; off = cp.offset; } }
+  if (!node || !p.contains(node)) return null;
+  var pre = document.createRange(); pre.setStart(p, 0); pre.setEnd(node, off); var at = pre.toString().length;
+  var u = glossUnits(text, TGT, GL, lid).filter(function (x) { return at >= x.a && at <= x.b; })[0];
+  return u ? { u: u, text: text.slice(u.a, u.b), lid: lid } : null;
+}
+function glossOpen(g) {
+  var u = g.u, e = u.e || [], h = '<div class="glw"><div class="hd"><span class="gt" lang="' + esc(LANGS[TGT] ? LANGS[TGT].bcp || TGT : TGT) + '">' + esc(g.text) + '</span>' +
+    (e[0] ? '<span class="ok">' + esc(e[0]) + '</span>' : '') + '</div><span class="mean">' + esc(u.mean) + '</span>' + (e[2] ? '<span class="note">' + esc(e[2]) + '</span>' : '');
+  if (u.words) h += '<ul class="parts" aria-label="' + esc(tm('gloss.kelimeler')) + '">' + u.words.map(function (w) { var k = (GL.k || {})[w]; return '<li><b>' + esc(w) + '</b> <span>' + esc(k ? k[1] : '') + '</span></li>'; }).join('') + '</ul>';
+  h += '</div><div class="acts"><button class="btn" type="button" data-i="tgt">' + lab('hearEn') + '</button><button class="btn" type="button" data-i="src">' + lab('hearTr') + '</button></div>';
+  sheetOpen('glbox', h, { label: g.text, onClick: function (b) { if (b.dataset.i === 'tgt') play(g.text, TGT); else play(u.mean, SRC); } });
+  play(g.text, TGT);
+}
 /* ---- keep the screen on while studying (Screen Wake Lock; Home Screen apps on iOS 18.4+) ----
    held while a study session is open or Listen is playing; let go after 5 min without a touch (not while Listen plays);
    taken again when the app comes back to the front or on the next touch (iOS can refuse right after returning) */
@@ -5514,9 +5624,10 @@ var ACT = {
 var unlocked = false;
 document.addEventListener('touchstart', function () {}, { passive: true }); // lets iOS Safari show the pressed state (:active)
 document.addEventListener('click', function (e) {
-  var t = e.target.closest('[data-act]'); if (!t || t.disabled) return;
+  var t = e.target.closest('[data-act]'), g = !t && glossAt(e); if (!g && (!t || t.disabled)) return;
   if (!unlocked && synth) { unlocked = true; try { var u0 = new SpeechSynthesisUtterance(' '); u0.volume = 0; synth.speak(u0); } catch (err) {} }
   if (!S.sess || !audUnlocked) unlockAudio();
+  if (g) { glossOpen(g); return; }
   var f = ACT[t.dataset.act]; if (f) { e.preventDefault(); f(t, e); }
 });
 document.addEventListener('change', function (e) {
@@ -5692,26 +5803,23 @@ init();
     if (safari) return ('<ol><li>' + tm('steps.safariMenuCubugundaDosya') + '</li><li>' + tm('steps.dockAEkleYi') + '</li></ol>');
     return '';
   }
-  function close(keep) { if (!el) return; el.classList.remove('open'); if (!keep) snooze(); }
+  function close(keep) { var sh = window.__sheet; if (!sh || !el || !el.classList.contains('open') || el.id !== 'idrawer') return; kept = keep; sh.close('done'); }
+  var kept = false;
   function open() {
     if (until() > Date.now()) return;
     var gate = document.getElementById('gate'); if (gate && !gate.hidden) { setTimeout(open, 1500); return; } // after the passphrase screen
-    if (!el) {
-      el = document.createElement('div'); el.className = 'idrawer'; el.id = 'idrawer';
-      el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'idrawer-t');
-      el.addEventListener('click', function (e) {
-        var b = e.target.closest && e.target.closest('[data-i]'); if (!b) return;
+    var st = steps();
+    kept = false;
+    el = window.__sheet.open('idrawer', '<div class="head"><img src="' + INST.icon + '" alt=""><div><b id="idrawer-t">' + INST.name + '</b><span>' + INST.lead + '</span></div></div>' + st + '<div class="acts' + (deferred ? '' : ' one') + '"><button class="btn" type="button" data-i="close">' + tm('open.kapat') + '</button>' + (deferred ? ('<button class="btn primary" type="button" data-i="install">' + tm('open.yukle') + '</button>') : '') + '</div>', {
+      labelledby: 'idrawer-t',
+      onClose: function () { if (!kept) snooze(); }, // Kapat, the grip, a tap outside, Esc: 7 days
+      onClick: function (b) {
         if (b.getAttribute('data-i') === 'close') { close(); return; }
         if (deferred) {
           var d = deferred; deferred = null; d.prompt();
           Promise.resolve(d.userChoice).then(function (c) { close(c && c.outcome === 'accepted'); }, function () { close(); });
         }
-      });
-      document.body.appendChild(el);
-    }
-    var st = steps();
-    el.innerHTML = '<div class="sheet"><div class="grip"></div><div class="head"><img src="' + INST.icon + '" alt=""><div><b id="idrawer-t">' + INST.name + '</b><span>' + INST.lead + '</span></div></div>' + st + '<div class="acts' + (deferred ? '' : ' one') + '"><button class="btn" type="button" data-i="close">' + tm('open.kapat') + '</button>' + (deferred ? ('<button class="btn primary" type="button" data-i="install">' + tm('open.yukle') + '</button>') : '') + '</div></div>';
-    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('open'); }); });
+      } });
   }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; open(); });
   window.addEventListener('appinstalled', function () { deferred = null; close(true); });
