@@ -11,7 +11,7 @@ test('every kind of control has a pressed style, and iOS gets the touchstart it 
     .flatMap((r) => (r instanceof CSSMediaRule ? [...r.cssRules] : [r])).map((r) => r.selectorText || '').filter((t) => t.includes(':active')).join(' , '));
   PRESS.forEach((p) => expect(sels, p).toContain(p.split(' ')[0]));
   const html = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '..', '..', process.env.TRAINER_PAGE || 'index.html'), 'utf8');
-  expect(html).toMatch(/addEventListener\('touchstart', function \(\) \{\}, \{ passive: true \}\)/);
+  expect(html).toMatch(/document\.addEventListener\('touchstart', /);
 });
 
 test('a real press: the button shrinks and darkens while held, and comes back when let go; reduced motion keeps only the tint', async ({ page }) => {

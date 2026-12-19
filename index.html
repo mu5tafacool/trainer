@@ -3786,7 +3786,21 @@ setInterval(wakeSync, 30000);
 function view() { return document.getElementById('view'); }
 function stateHtml(t, b) { return '<div class="state"><b>' + esc(t) + '</b>' + esc(b) + '</div>'; }
 function dayBadge() { var t = today(), f = U.progress.first; return (f ? tm('dayBadge.gun', { v: diffDays(f, t) + 1 }) + ' ' : '') + fmtD(t); }
-function render() {
+/* draws html into el but leaves every part that did not change where it is: a finger resting on the sentence keeps its
+   target while only the status line moves on. Same tag and attributes, other content: goes one level in. */
+function redraw(el, html) { var t = el.cloneNode(false); t.innerHTML = html; redrawKids(el, t); }
+function redrawKids(el, t) {
+  var a = el.firstChild;
+  Array.from(t.childNodes).forEach(function (n) {
+    var b = a; while (b && !b.isEqualNode(n)) b = b.nextSibling;
+    if (b) { while (a !== b) { a = a.nextSibling; a.previousSibling.remove(); } a = b.nextSibling; }
+    else if (a && a.nodeType === 1 && a.cloneNode(false).isEqualNode(n.cloneNode(false))) { redrawKids(a, n); a = a.nextSibling; }
+    else el.insertBefore(n, a);
+  });
+  while (a) { var x = a; a = a.nextSibling; x.remove(); }
+}
+/* step: a flow moved on by itself (no tap), so the parts that stay are kept */
+function render(step) {
   requestWake();
   document.querySelectorAll('nav.tabs button').forEach(function (b) { b.setAttribute('aria-current', b.dataset.tab === S.tab ? 'page' : 'false'); });
   document.getElementById('daybadge').textContent = dayBadge();
@@ -3801,7 +3815,7 @@ function render() {
   else if (S.tab === 'track') html = renderTrack();
   else if (S.tab === 'lines') html = renderLines();
   else html = renderSettings();
-  v.innerHTML = html;
+  if (step === true) redraw(v, html); else v.innerHTML = html;
   S.pending = false;
 }
 function softRender() {
@@ -4038,7 +4052,7 @@ function introPos() { var s = S.sess, n = 0; for (var k = 0; k < s.b; k++) n += 
 function introEnter() {
   var s = S.sess; s.step = 0; s.shadow = 0; s.shPhase = ''; resumeSave(); render(); stopAudio();
   var tok = audioTok, it = curIntro();
-  wait(60, tok).then(function () { return speak(it.l[TGT], TGT, tok); }).then(function () { if (S.sess === s && tok === audioTok && s.step === 0) { s.step = 1; render(); } });
+  wait(60, tok).then(function () { return speak(it.l[TGT], TGT, tok); }).then(function () { if (S.sess === s && tok === audioTok && s.step === 0) { s.step = 1; render(true); } });
 }
 /* Adımları atla (Dinle, Anlam: a line you know) passes over every step, to the line's end (step 5). Atla (Gölgele, İmge)
    passes over that step only: Hatırla comes, since recalling teaches most. Nothing is written; Kontrol asks the line anyway.
@@ -4052,17 +4066,17 @@ function runShadow() {
   var s = S.sess, it = curIntro(); stopAudio(); var tok = audioTok; s.step = 2; s.imgSeen = false;
   function alive() { return S.sess === s && tok === audioTok; }
   function imagery() {
-    s.step = 3; s.img = 5; s.imgSeen = true; render();
+    s.step = 3; s.img = 5; s.imgSeen = true; render(true);
     function tickImg() {
       if (!alive()) return;
       if (s.img <= 0) { recallEnter(); return; }
-      wait(1000, tok).then(function () { if (!alive()) return; s.img--; render(); tickImg(); });
+      wait(1000, tok).then(function () { if (!alive()) return; s.img--; render(true); tickImg(); });
     }
     tickImg();
   }
   sayRounds(sayPlan('golgele'), {
     text: it.l[TGT], tok: tok, alive: alive, play: function () { return speak(it.l[TGT], TGT, tok); },
-    show: function (r, phase) { s.shadow = r; s.shPhase = phase; render(); }
+    show: function (r, phase) { s.shadow = r; s.shPhase = phase; render(true); }
   }).then(function () { if (alive()) imagery(); });
 }
 /* Hatırla (step 4): only the Turkish is shown; say the English yourself within recallMs (same as Dinle B),
@@ -4171,7 +4185,7 @@ function pkStart() {
   var plan = sayPlan('pekistir');
   sayRounds(plan, {
     text: l[TGT], tok: tok, alive: function () { return pkAlive(s, tok); }, play: function () { return speakVoice(l[TGT], tok); },
-    show: function (r, phase) { if (s.pk.step === r && s.pk.phase === phase) return; s.pk.step = r; s.pk.phase = phase; render(); }
+    show: function (r, phase) { if (s.pk.step === r && s.pk.phase === phase) return; s.pk.step = r; s.pk.phase = phase; render(true); }
   })
     .then(function () {
       if (!pkAlive(s, tok)) return;
@@ -4871,7 +4885,7 @@ function playerInner() {
 }
 function gapLeft(T) { return T.gapEnd ? tm('fmt.secs', { n: Math.max(0, Math.ceil((T.gapEnd - flowNow()) / 1000)) }) : ''; }
 setInterval(function () { var e = document.getElementById('gapleft'), T = S.track; if (e && T && T.phase === 'gap' && !T.paused) e.textContent = gapLeft(T); }, 250);
-function updPlayer() { var p = document.getElementById('player'); if (p && !S.sess && S.tab === 'track') { p.innerHTML = playerInner(); keepPlayerVisible(); } }
+function updPlayer() { var p = document.getElementById('player'); if (p && !S.sess && S.tab === 'track') { redraw(p, playerInner()); keepPlayerVisible(); } }
 /* the card can grow (Turkish line, longer sentence): keep its bottom above the sticky controls */
 function keepPlayerVisible() {
   var p = document.getElementById('player'), bar = document.getElementById('trackctl'); if (!p || !bar || !S.track) return;
@@ -5391,11 +5405,11 @@ function modelOff(kind, note) {
 /* ---- Hızı ölç: how fast the meaning model is on this phone. Made-up sentence pairs only; the report holds the app
    version, the OS and browser version and timings — no sentences, no names. Only the timings of the last 20 real checks
    (milliseconds) are kept on the device, and only while the model is on. ---- */
-var APP_VER = 'mt-v103'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
+var APP_VER = 'mt-v104'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
 // shown as v0.NN while the core tasks are open; when they are done, main is merged and this becomes v1
 var APP_MAJOR = 0;
 function appVer() { return 'v' + APP_MAJOR + '.' + APP_VER.replace(/^mt-v/, ''); }
-var APP_BUILT = '2026-12-19 16:13'; // UTC, when this version was made (dev/tools/release.cjs)
+var APP_BUILT = '2026-12-19 21:07'; // UTC, when this version was made (dev/tools/release.cjs)
 /* Hızı ölç is hidden; opening the app once with #hiz shows it again (kept on this device until Gizle) */
 var SPEED_UI = I18N.store + '__speed_ui';
 function speedOn() { try { return localStorage.getItem(SPEED_UI) === '1'; } catch (e) { return false; } }
@@ -5671,7 +5685,7 @@ var ACT = {
   replayCard: function () { var s = S.sess, it = s.q[s.i]; play(it.dir === 'p' ? it.l[SRC] : it.l[TGT], it.dir === 'p' ? SRC : TGT); },
   replayEn: function () { var s = S.sess; play(s.q[s.i].l[TGT], TGT); },
   grade: function (el) { grade(+el.dataset.g); },
-  replayIntro: function () { var s = S.sess, it = curIntro(); play(it.l[TGT], TGT).then(function () { if (S.sess === s && s.step === 0) { s.step = 1; render(); } }); },
+  replayIntro: function () { var s = S.sess, it = curIntro(); play(it.l[TGT], TGT).then(function () { if (S.sess === s && s.step === 0) { s.step = 1; render(true); } }); },
   shadow: runShadow,
   introSkip: introSkip,
   recShow: function () { recallShow(); },
@@ -5808,7 +5822,22 @@ var ACT = {
   }
 };
 var unlocked = false;
-document.addEventListener('touchstart', function () {}, { passive: true }); // lets iOS Safari show the pressed state (:active)
+var LONG_PRESS = 500, TAP_SLOP = 10; // iOS's own: from here on a press selects text (ms), and how far a still finger may drift (px)
+var tapFrom = null; // the sentence under the finger, where in it and when, as it went down
+document.addEventListener('touchstart', function (e) { // listening also lets iOS Safari show the pressed state (:active)
+  var t = e.touches[0], p = GL && e.touches.length === 1 && e.target.closest('#view p.en'), r = p && p.getBoundingClientRect();
+  tapFrom = p ? { p: p, x: t.clientX, y: t.clientY, dx: t.clientX - r.left, dy: t.clientY - r.top, at: e.timeStamp } : null;
+}, { passive: true });
+/* A short press on a sentence counts when the finger lifts: an app on the Home Screen sends no click for one over 0.12 s on
+   plain text (buttons do get one). The click is made here, on the word first touched even if the page moved meanwhile, and
+   the browser's own is called off. A long press stays the system's: it selects the text and shows its menu. */
+document.addEventListener('touchend', function (e) {
+  var a = tapFrom, t = e.changedTouches[0]; tapFrom = null;
+  if (!a || !a.p.isConnected || e.timeStamp - a.at >= LONG_PRESS || Math.hypot(t.clientX - a.x, t.clientY - a.y) > TAP_SLOP) return;
+  var r = a.p.getBoundingClientRect(), at = { bubbles: true, cancelable: true, clientX: r.left + a.dx, clientY: r.top + a.dy };
+  if (!glossAt({ target: a.p, clientX: at.clientX, clientY: at.clientY })) return; // beside a word: the system's (it lets go of selected text)
+  e.preventDefault(); a.p.dispatchEvent(new MouseEvent('click', at));
+}, { passive: false });
 document.addEventListener('click', function (e) {
   var t = e.target.closest('[data-act]'), g = !t && glossAt(e); if (!g && (!t || t.disabled)) return;
   if (!unlocked && synth) { unlocked = true; try { var u0 = new SpeechSynthesisUtterance(' '); u0.volume = 0; synth.speak(u0); } catch (err) {} }
