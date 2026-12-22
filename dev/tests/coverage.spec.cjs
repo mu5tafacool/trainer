@@ -35,7 +35,7 @@ test('pattern highlight: the line\'s pattern chunks are blue; off in Settings, n
   const kp = await en.locator('.kp').allTextContents();
   await expect(en.locator('[role="text"]')).toHaveCount(1); // one piece for Spoken Content
   await expect(en.locator('[role="text"] .kp')).toHaveCount(kp.length);
-  expect(kp.length).toBeGreaterThan(0);
+  if (!Array.isArray(l.mk) || l.mk.length) expect(kp.length).toBeGreaterThan(0);
   kp.forEach((c) => expect(l.en).toContain(c));
   if ((l.mk || []).length) expect(kp).toEqual(l.mk.filter((c) => l.en.includes(c)));
 
@@ -43,6 +43,17 @@ test('pattern highlight: the line\'s pattern chunks are blue; off in Settings, n
   await page.locator('[data-act="startIntro"], [data-act="resumeIntro"]').first().click();
   await expect(card(page).locator('.en')).toBeVisible();
   await expect(card(page).locator('.kp')).toHaveCount(0);
+});
+
+test('pattern highlight: mk [] means no pattern on purpose (no automatic one); a line without mk gets the automatic one', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const en = 'If we can\'t agree, I take it to the lead with the facts.';
+    const n = (h) => (h.match(/class="kp"/g) || []).length;
+    return { none: n(window.__kp.hl({ en, mk: [] })), auto: n(window.__kp.hl({ en })), own: n(window.__kp.hl({ en, mk: ['with the facts'] })) };
+  });
+  expect(r).toEqual({ none: 0, auto: r.auto, own: 1 });
+  expect(r.auto).toBeGreaterThan(0);
 });
 
 test('new learning: Ara ver on the 2nd line → Kaldığın yerden devam opens that line', async ({ page }) => {

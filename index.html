@@ -1665,7 +1665,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     if (!n.mk) return L;
     var x = cl(L), at = 0, r = [];
     n.mk.forEach(function (c) { var k = String(x[TGT] || '').indexOf(c, at); if (k >= 0) { r.push(c); at = k + c.length; } });
-    if (r.length) x.mk = r; else delete x.mk;
+    if (r.length || !n.mk.length) x.mk = r; else delete x.mk; // mk: [] = no pattern on purpose, kept
     return x;
   }
   /* an edited line also takes the seed's intent label (seed v10), unless the user wrote their own (intentOwn) */
@@ -3171,7 +3171,9 @@ function kpOn() { return !U.settings || U.settings.hl !== false; }
 function tuHtml(l) { return l && l.tu ? '<p class="tu"><b>' + tm('tu.samimi') + '</b> ' + esc(l.tu) + '</p>' : ''; }
 function hlTgt(l) {
   var en = String(l[TGT] || ''); if (!kpOn()) return esc(en);
-  var mk = keepMk(l.mk, en); if (!mk.length && LANGS[TGT].autoMk) mk = autoMk(en);
+  // mk: [] = the line has no pattern on purpose; only a line without mk gets the automatic one
+  var none = Array.isArray(l.mk) && !l.mk.length;
+  var mk = keepMk(l.mk, en); if (!mk.length && !none && LANGS[TGT].autoMk) mk = autoMk(en);
   var out = '', at = 0;
   mk.forEach(function (c) { var k = en.indexOf(c, at); if (k < 0) return; out += esc(en.slice(at, k)) + '<span class="kp">' + esc(c) + '</span>'; at = k + c.length; });
   // role="text": the highlighted pieces stay one sentence for Spoken Content (Speech Controller reads the whole line)
@@ -5405,11 +5407,11 @@ function modelOff(kind, note) {
 /* ---- Hızı ölç: how fast the meaning model is on this phone. Made-up sentence pairs only; the report holds the app
    version, the OS and browser version and timings — no sentences, no names. Only the timings of the last 20 real checks
    (milliseconds) are kept on the device, and only while the model is on. ---- */
-var APP_VER = 'mt-v107'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
+var APP_VER = 'mt-v108'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
 // shown as v0.NN while the core tasks are open; when they are done, main is merged and this becomes v1
 var APP_MAJOR = 0;
 function appVer() { return 'v' + APP_MAJOR + '.' + APP_VER.replace(/^mt-v/, ''); }
-var APP_BUILT = '2026-12-21 22:24'; // UTC, when this version was made (dev/tools/release.cjs)
+var APP_BUILT = '2026-12-22 23:51'; // UTC, when this version was made (dev/tools/release.cjs)
 /* Hızı ölç is hidden; opening the app once with #hiz shows it again (kept on this device until Gizle) */
 var SPEED_UI = I18N.store + '__speed_ui';
 function speedOn() { try { return localStorage.getItem(SPEED_UI) === '1'; } catch (e) { return false; } }
