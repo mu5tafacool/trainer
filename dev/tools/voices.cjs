@@ -234,6 +234,7 @@ async function pruneUnused(ctx, data) {
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voices-'));
   const done = [], waiting = [];
+  let made = 0;
   try {
     for (const [lang, jobs] of Object.entries(byLang)) {
       if (!ENGINES[LANGS[lang].engine]()) { waiting.push(lang); continue; }
@@ -241,18 +242,19 @@ async function pruneUnused(ctx, data) {
       const t0 = Date.now(), pace = voiceChecked(jobs, dir, lang, ctx);
       console.log(lang + ': ' + jobs.length + ' clip(s) in ' + Math.round((Date.now() - t0) / 1000) + ' s');
       done.push({ lang, pace, items: jobs.map((j) => ({ k: j.k, text: j.text, buf: fs.readFileSync(j.mp3) })) });
+      if (plain) await save(done.pop()); // travel: a pack per language, kept as soon as it is made (a later failure loses nothing)
     }
-    // interview: one pack for the run; travel: one per language (the phone downloads the languages it plays)
-    const packsOut = plain ? done : done.length ? [{ items: done.flatMap((d) => d.items) }] : [];
-    for (const p of packsOut) {
+    if (done.length) await save({ items: done.flatMap((d) => d.items) }); // interview: one pack for the run
+    async function save(p) {
       const extra = p.pace ? { pace: Object.assign({}, list(APP).read().pace, { [p.lang]: Math.round(p.pace * 10) / 10 }) } : {};
       const { added } = await addPack(APP, { items: p.items, lang: plain ? p.lang : undefined, extra }, key);
       console.log(added.file, added.n, 'clips' + (added.lang ? ' (' + added.lang + ')' : ''));
+      made++;
     }
     if (waiting.length) console.log('Waiting for a machine with the engine:', waiting.join(', '), '— run this again there.');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
   if (prune) await pruneUnused(ctx, data);
-  if (APP === 'travel' && (done.length || prune)) execFileSync(process.execPath, [path.join(__dirname, 'travel.cjs')], { stdio: 'inherit' }); // the page takes the new list
+  if (APP === 'travel' && (made || prune)) execFileSync(process.execPath, [path.join(__dirname, 'travel.cjs')], { stdio: 'inherit' }); // the page takes the new list
 })().catch((e) => { console.error(e.message); process.exit(1); });

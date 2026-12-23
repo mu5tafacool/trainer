@@ -1,1 +1,37 @@
-{"v":"none","plain":true,"packs":[],"n":0}
+{
+ "v": "a-25a79cf6a0",
+ "plain": true,
+ "packs": [
+  {
+   "file": "audio-2bbce17ed5.bin",
+   "v": "p-2bbce17ed5",
+   "n": 143,
+   "lang": "tr"
+  },
+  {
+   "file": "audio-3362a4027e.bin",
+   "v": "p-3362a4027e",
+   "n": 144,
+   "lang": "en"
+  },
+  {
+   "file": "audio-effcabfe04.bin",
+   "v": "p-effcabfe04",
+   "n": 172,
+   "lang": "es"
+  },
+  {
+   "file": "audio-88b61491ea.bin",
+   "v": "p-88b61491ea",
+   "n": 169,
+   "lang": "fr"
+  }
+ ],
+ "n": 628,
+ "pace": {
+  "tr": 20.6,
+  "en": 17.1,
+  "es": 21.9,
+  "fr": 26.9
+ }
+}
