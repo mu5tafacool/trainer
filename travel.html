@@ -500,6 +500,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
    on a touch screen every field is 16px, whatever its own rule says */
 @media (pointer: coarse) {
   input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select { font-size: 16px !important; }
+  html.typing nav.tabs { display: none; } /* the keyboard is up: the tabs would sit on it, over the field (see isField) */
 }
 </style>
 </head>
@@ -5997,8 +5998,11 @@ document.addEventListener('input', function (e) {
   if (t.id === 'rate-en') { U.settings.rateTgt = +t.value; o = document.getElementById('rate-en-o'); if (o) o.textContent = (+t.value).toFixed(2) + '×'; save('settings'); }
   else if (t.id === 'rate-tr') { U.settings.rateSrc = +t.value; o = document.getElementById('rate-tr-o'); if (o) o.textContent = (+t.value).toFixed(2) + '×'; save('settings'); }
 });
-document.addEventListener('focusout', function (e) { var t = e.target; setTimeout(function () { if (t.dataset && t.dataset.me && t.isConnected) meFind(t); if (S.pending) softRender(); }, 50); });
-document.addEventListener('focusin', function (e) { if (e.target.dataset && e.target.dataset.me) meFind(e.target); });
+/* typing: while a field has focus, a phone keyboard is up; the docked tabs would ride up on it and cover the field
+   (CSS html.typing hides them on touch screens) */
+function isField(t) { return !!t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit)$/.test(t.type))); }
+document.addEventListener('focusout', function (e) { var t = e.target; setTimeout(function () { if (!isField(document.activeElement)) document.documentElement.classList.remove('typing'); if (t.dataset && t.dataset.me && t.isConnected) meFind(t); if (S.pending) softRender(); }, 50); });
+document.addEventListener('focusin', function (e) { if (isField(e.target)) document.documentElement.classList.add('typing'); if (e.target.dataset && e.target.dataset.me) meFind(e.target); });
 document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.mesug')) e.preventDefault(); }); // a tap on the list keeps the field focused
 document.addEventListener('keydown', function (e) {
   var me = e.target.dataset && e.target.dataset.me && document.getElementById('me-' + e.target.dataset.me + '-l');

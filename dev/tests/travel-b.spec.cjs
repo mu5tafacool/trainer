@@ -178,3 +178,18 @@ test('on a touch screen every field is at least 16px, so the phone never zooms i
   await ctx.close();
 });
 
+test('on a touch screen the docked tabs step aside while a field has the keyboard, and come back after', async ({ browser }) => {
+  const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 852 } }), page = await ctx.newPage();
+  await open(page, 'es');
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).first().click();
+  const tabs = page.locator('nav.tabs');
+  await expect(tabs).toBeVisible();
+  await page.locator('#me-name').focus();
+  await expect(tabs).toBeHidden();
+  await page.locator('#me-city').focus(); // moving to the next field keeps them away
+  await expect(tabs).toBeHidden();
+  await page.locator('#me-city').blur();
+  await expect(tabs).toBeVisible();
+  await ctx.close();
+});
+
