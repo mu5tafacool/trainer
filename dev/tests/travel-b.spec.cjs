@@ -165,3 +165,16 @@ test('word box in Tanışma: a word of the frame opens, the speaker\'s own name 
   pt = await at('travaille'); await page.mouse.click(pt.x, pt.y);
   await expect(page.locator('#glbox .mean')).toHaveText('… olarak çalışıyorum');
 });
+
+test('on a touch screen every field is at least 16px, so the phone never zooms in on it (Tanışma, import, reset)', async ({ browser }) => {
+  const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 852 } }), page = await ctx.newPage();
+  await open(page, 'es');
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).first().click();
+  await page.locator('[data-act="resetAsk"]').click();
+  const sizes = await page.evaluate(() => [...document.querySelectorAll('input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select')]
+    .filter((e) => e.getClientRects().length).map((e) => [e.id, parseFloat(getComputedStyle(e).fontSize)]));
+  expect(sizes.map((x) => x[0])).toEqual(expect.arrayContaining(['me-name', 'imp-code', 'reset-ok']));
+  expect(sizes.filter((x) => x[1] < 16)).toEqual([]);
+  await ctx.close();
+});
+

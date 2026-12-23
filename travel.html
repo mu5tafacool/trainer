@@ -496,6 +496,11 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   .btn, .link, .chipbtn, .seg button, nav.tabs button, .tchip > span, .mark, .stage, .arow, .anshead, .grps button { transition: none; }
   .btn:not(:disabled):active, .chipbtn:active, .seg button:active, .mark:not(:disabled):active, .stage:not(:disabled):active, .arow:active, .grps button:active, .tchip:active > span { transform: none; }
 }
+/* a phone zooms the page into a field whose text is under 16px and leaves it zoomed (the right side cut off);
+   on a touch screen every field is 16px, whatever its own rule says */
+@media (pointer: coarse) {
+  input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select { font-size: 16px !important; }
+}
 </style>
 </head>
 <body>
@@ -856,6 +861,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "trackCtl.1Bilemedim2Bildim": "· 1 = bilemedim · 2 = bildim",
     "trackCtl.klavyeOncekiSonrakiBosluk": "Klavye: ← önceki · → sonraki · boşluk = duraklat/devam{v}",
     "playerInner.cihazVarsayilani": "cihaz varsayılanı",
+    "playerInner.hazirDosyalardan": "hazır dosyalardan (dosyası olmayan satır: {v})",
     "playerInner.baslatABasSes": "Başlat'a bas. Ses {v}, hız {v2}.",
     "playerInner.duraklatildi": "Duraklatıldı",
     "playerInner.soru": "Soru",
@@ -4980,7 +4986,8 @@ function updCtl() {
 }
 function playerInner() {
   var T = S.track, c = S.trackCfg;
-  if (!T) return '<p class="modetxt">' + modeTxt(c.mode) + '</p><p class="hint">' + tm('playerInner.baslatABasSes', { v: tgtV ? esc(tgtV.name) : tm('playerInner.cihazVarsayilani'), v2: U.settings.rateTgt.toFixed(2) }) + '</p>';
+  var dev = tgtV ? esc(tgtV.name) : tm('playerInner.cihazVarsayilani');
+  if (!T) return '<p class="modetxt">' + modeTxt(c.mode) + '</p><p class="hint">' + tm('playerInner.baslatABasSes', { v: audCounts()[TGT] ? tm('playerInner.hazirDosyalardan', { v: dev }) : dev, v2: U.settings.rateTgt.toFixed(2) }) + '</p>';
   var it = T.items[T.i]; if (!it) return '';
   var hidden = c.mode === 'A' && sayHidden(sayPlan('dinleA'), T.rep), showSrc = c.mode === 'B' || (c.mode === 'A' && T.trOn && !hidden), showTgt = c.mode !== 'B' || T.phase === TGT || T.phase === 'you';
   // the same status line as Gölgele, Hatırla and Pekiştir (sayLine); C has nothing to say along
@@ -5327,7 +5334,7 @@ function addLine(btn) {
 function audCounts() {
   var c = { [TGT]: 0, tgtT: 0, [SRC]: 0, srcT: 0 };
   S.answers.forEach(function (a) {
-    c.tgtT++; if (audIdx[TGT + '|' + a.q]) c[TGT]++;
+    if (appHas('question')) { c.tgtT++; if (audIdx[TGT + '|' + a.q]) c[TGT]++; } // a question is read only where the app asks it
     a.lines.forEach(function (l) { c.tgtT++; c.srcT++; if (audIdx[TGT + '|' + l[TGT]]) c[TGT]++; if (audIdx[SRC + '|' + l[SRC]]) c[SRC]++; });
   });
   return c;
@@ -5493,7 +5500,7 @@ var pruneT = null;
 function schedulePrune() { clearTimeout(pruneT); pruneT = setTimeout(function () { if (S.kalip === undefined) { schedulePrune(); return; } if (window.__pruneAudio) window.__pruneAudio(); }, 4000); }
 function missingTgt() {
   var out = [];
-  S.answers.forEach(function (a) { if (!audIdx[TGT + '|' + a.q]) out.push(a.q); a.lines.forEach(function (l) { if (!audIdx[TGT + '|' + l[TGT]]) out.push(l[TGT]); }); });
+  S.answers.forEach(function (a) { if (appHas('question') && !audIdx[TGT + '|' + a.q]) out.push(a.q); a.lines.forEach(function (l) { if (!audIdx[TGT + '|' + l[TGT]]) out.push(l[TGT]); }); });
   (S.kalip || []).forEach(function (k) { (k.durum || []).forEach(function (d) { if (d.ex && !audIdx[TGT + '|' + d.ex]) out.push(d.ex); }); });
   return out;
 }
@@ -5519,11 +5526,11 @@ function modelOff(kind, note) {
 /* ---- Hızı ölç: how fast the meaning model is on this phone. Made-up sentence pairs only; the report holds the app
    version, the OS and browser version and timings — no sentences, no names. Only the timings of the last 20 real checks
    (milliseconds) are kept on the device, and only while the model is on. ---- */
-var APP_VER = 'mt-v116'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
+var APP_VER = 'mt-v117'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
 // shown as v0.NN while the core tasks are open; when they are done, main is merged and this becomes v1
 var APP_MAJOR = 0;
 function appVer() { return 'v' + APP_MAJOR + '.' + APP_VER.replace(/^mt-v/, ''); }
-var APP_BUILT = '2026-12-23 17:20'; // UTC, when this version was made (dev/tools/release.cjs)
+var APP_BUILT = '2026-12-23 17:51'; // UTC, when this version was made (dev/tools/release.cjs)
 /* Hızı ölç is hidden; opening the app once with #hiz shows it again (kept on this device until Gizle) */
 var SPEED_UI = I18N.store + '__speed_ui';
 function speedOn() { try { return localStorage.getItem(SPEED_UI) === '1'; } catch (e) { return false; } }

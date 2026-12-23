@@ -146,3 +146,57 @@ test('the on-device voice is offered only for a target language that has one: no
   await expect(page.locator('[data-act="ttsEnable"]')).toHaveCount(1);
   await expect(page.locator('section.panel', { has: page.locator('[data-act="ttsEnable"]') })).toContainText('İngilizce satırları bu cihazda Fenrir sesiyle');
 });
+
+test('progress reset in travel: only this language\'s progress goes; sounds, the other languages, Tanışma and the interview app stay; Dinle plays; undo brings it back', async ({ page }) => {
+  const got = await open(page, { lang: 'es' });
+  expect(got).toEqual(['tr', 'es']);
+  const ids = SET.answers.t1.lines.slice(0, 2).map((l) => l.id);
+  const srs = { c: Object.fromEntries(ids.map((id) => [id, { p: { ivl: 1, ease: 2.5, due: '2026-01-02', reps: 1, lapses: 0 } }])) };
+  const keep = { // keys a reset in Spanish must leave as they are
+    'mt2:fr:data/users/local/srs_t1': JSON.stringify(srs),
+    'mt2:__me': JSON.stringify({ name: 'Ada' }),
+    'mt1:data/users/local/srs_x1': JSON.stringify(srs),
+  };
+  await page.evaluate(([s, keep]) => {
+    localStorage.setItem('mt2:es:data/users/local/srs_t1', s);
+    localStorage.setItem('mt2:es:data/users/local/progress', JSON.stringify({ intro: { t1: '2026-01-01' }, reh: {}, first: '2026-01-01' }));
+    Object.entries(keep).forEach(([k, v]) => localStorage.setItem(k, v));
+  }, [JSON.stringify(srs), keep]);
+  await page.reload();
+  await ready(page, 'es');
+  const clips = (await stores(page, 'mt2-audio')).clips.length;
+  const esSrs = () => page.evaluate(() => JSON.parse(localStorage.getItem('mt2:es:data/users/local/srs_t1') || 'null'));
+  got.length = 0;
+
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).first().click();
+  await page.locator('[data-act="resetAsk"]').click();
+  await page.fill('#reset-ok', 'sıfırla');
+  await page.locator('#reset-do').click();
+  await expect(page.getByText('İlerleme sıfırlandı')).toBeVisible();
+  await expect.poll(async () => Object.keys((await esSrs()).c).length).toBe(0);
+  expect(await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), Object.keys(keep))).toEqual(Object.values(keep));
+  expect((await stores(page, 'mt2-audio')).clips.length).toBe(clips);
+
+  await page.reload();
+  await ready(page, 'es');
+  expect(got).toEqual([]); // nothing downloaded again
+  await page.getByRole('button', { name: 'Dinle', exact: true }).first().click();
+  await page.locator('[data-act="trackPlay"]').click();
+  expect(Number((await page.locator('#player .ctx .mono').first().textContent()).split('/')[1])).toBeGreaterThan(0);
+  await page.locator('[data-act="trackStop"]').click();
+
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).first().click();
+  await page.locator('[data-act="resetUndo"]').click();
+  await expect(page.getByText('Sıfırlama geri alındı')).toBeVisible();
+  await expect.poll(async () => Object.keys((await esSrs()).c)).toEqual(ids);
+});
+
+test('Settings counts only the lines the app reads (no topic questions) and Dinle says the files play', async ({ page }) => {
+  await open(page, { lang: 'es', skip: ['t1-05.es'] });
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).first().click();
+  const m = /Kaliteli İspanyolca ses: (\d+)\/(\d+) · Türkçe: (\d+)\/(\d+)/.exec(await page.locator('#view').innerText());
+  expect(m).not.toBeNull();
+  expect([+m[2] - +m[1], +m[2]]).toEqual([1, +m[4]]); // one Spanish clip left out; as many lines as Turkish ones
+  await page.getByRole('button', { name: 'Dinle', exact: true }).first().click();
+  await expect(page.locator('#player .hint').first()).toContainText('Ses hazır dosyalardan (dosyası olmayan satır:');
+});
