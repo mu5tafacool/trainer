@@ -150,11 +150,11 @@ test('travel: choosing a language or the speaker keeps Ayarlar open at the same 
   await page.locator('nav.tabs [data-tab="settings"]').click();
   const panel = page.locator('#app-panel');
   await panel.scrollIntoViewIfNeeded();
-  const y0 = await page.evaluate(() => window.scrollY);
+  const y = () => page.evaluate(() => document.getElementById('scroll').scrollTop), y0 = await y();
   await Promise.all([page.waitForEvent('load'), panel.locator('[data-act="tgtSet"][data-l="fr"]').click()]);
   await expect(panel.locator('[data-act="tgtSet"][aria-pressed="true"]')).toHaveText('Français');
   await expect(panel).toBeInViewport();
-  expect(Math.abs((await page.evaluate(() => window.scrollY)) - y0)).toBeLessThan(80);
+  expect(Math.abs((await y()) - y0)).toBeLessThan(80);
   await Promise.all([page.waitForEvent('load'), panel.locator('[data-act="genderSet"][data-g="m"]').click()]);
   await expect(panel.locator('[data-act="genderSet"][aria-pressed="true"]')).toHaveText('Erkek');
   await expect(panel).toBeInViewport();

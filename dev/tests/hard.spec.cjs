@@ -139,7 +139,7 @@ test('Pekiştir keys: P opens it, Esc leaves, Space shows and returns, R runs an
   await end(page);
   await page.clock.fastForward(7000);
   await page.locator('[data-act="recShow"]').click();
-  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.mouse.click(5, 5); // a click beside the card: no field or button keeps the keys
   await page.keyboard.press('p');
   await expect(card(page)).toContainText('Pekiştir');
   await page.keyboard.press('Escape');

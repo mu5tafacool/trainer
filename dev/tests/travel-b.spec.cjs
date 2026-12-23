@@ -193,3 +193,23 @@ test('on a touch screen the docked tabs step aside while a field has the keyboar
   await ctx.close();
 });
 
+test('the page itself never scrolls: the text scrolls in its own area and the docked tabs stay at the bottom', async ({ browser }) => {
+  const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 852 } }), page = await ctx.newPage();
+  await open(page, 'es');
+  await page.getByRole('button', { name: 'Cümleler', exact: true }).first().click();
+  const tabs = page.locator('nav.tabs'), box = () => tabs.evaluate((n) => { const r = n.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; });
+  const at = await box();
+  expect(at.bottom).toBe(852);
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, 5000);
+  await expect.poll(() => page.evaluate(() => document.getElementById('scroll').scrollTop)).toBeGreaterThan(200);
+  const page0 = await page.evaluate(() => ({ y: document.scrollingElement.scrollTop, room: document.scrollingElement.scrollHeight - innerHeight }));
+  expect(page0).toEqual({ y: 0, room: 0 });
+  expect(await box()).toEqual(at);
+  const last = await page.evaluate(() => { const v = document.querySelectorAll('#view > *'); return Math.round(v[v.length - 1].getBoundingClientRect().bottom); });
+  expect(last).toBeLessThanOrEqual(at.top); // the end of the list is reachable above the tabs, not under them
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).first().click();
+  expect(await page.evaluate(() => document.getElementById('scroll').scrollTop)).toBe(0); // a new tab opens at its top
+  await ctx.close();
+});
+

@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{color-scheme:light}body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <style>
 /* Layout: one phone-width column of index cards; fixed tab bar at the bottom.
    Same index-card world as the plan page: blue rules, one red margin line. */
@@ -75,8 +75,13 @@ body {
   margin: 0 auto;
   padding-inline-start: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 14px calc(var(--nav-h) + 36px + env(safe-area-inset-bottom, 0px));
+  padding-block: 14px 36px;
 }
+/* The page itself never scrolls: .scroll does, and the tabs sit under it in the shell. A phone can leave a
+   position: fixed bar behind while the page scrolls (it rode up with the text, then jumped back); with no page
+   scroll there is nothing for it to lag behind. Every scroll the app makes goes through scroller(). */
+.shell { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: none; padding-top: env(safe-area-inset-top, 0px); }
 h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
 h1 { font-size: 26px; font-weight: 700; line-height: 1.15; }
 h2 { font-size: 17px; font-weight: 600; }
@@ -90,14 +95,13 @@ p { margin: 0; }
 
 /* Tabs */
 nav.tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  position: relative; flex: none; z-index: 10;
   background: var(--card); border-top: 1px solid var(--rule);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-inline-start: max(8px, env(safe-area-inset-left, 0px));
   padding-right: max(8px, env(safe-area-inset-right, 0px));
 }
 nav.tabs .in { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-nav.tabs::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 120px; background: var(--card); }
 nav.tabs button { appearance: none; background: none; border: 0; color: var(--muted); font: 500 11.5px/1.2 var(--body); height: var(--nav-h); cursor: pointer; position: relative; display: grid; place-content: center; justify-items: center; gap: 3px; padding: 0; }
 nav.tabs .ico { width: 22px; height: 22px; }
 nav.tabs button[aria-current="page"] { color: var(--accent); font-weight: 600; }
@@ -359,8 +363,8 @@ p.tu b { font-weight: 600; }
 .rephead { display: flex; justify-content: space-between; align-items: baseline; }
 .transport { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; }
 .endtrack { display: flex; width: fit-content; margin: 2px auto 0; }
-/* Dinle controls stay visible above the tab bar on short screens */
-.trackbar { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 8px); z-index: 5; background: var(--paper); padding: 8px 0 2px; }
+/* Dinle controls stay visible at the bottom of the scrolling area on short screens */
+.trackbar { position: sticky; bottom: 8px; z-index: 5; background: var(--paper); padding: 8px 0 2px; }
 .trackbar::before { content: ""; position: absolute; left: 0; right: 0; top: -16px; height: 16px; background: linear-gradient(to bottom, transparent, var(--paper)); pointer-events: none; }
 .player.idle { min-height: 0; }
 .markrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 12px; align-items: start; }
@@ -505,9 +509,12 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
 </style>
 </head>
 <body>
+<div class="shell">
+<div class="scroll" id="scroll">
 <div class="app">
   <div class="topbar"><span class="brand">Seyahat Trainer</span><span class="daybadge" id="daybadge"></span></div>
   <main id="view"><div class="state"><b data-t="static.loading">Yükleniyor</b><div class="skel"></div><div class="skel s2"></div><div class="skel s3"></div></div></main>
+</div>
 </div>
 <nav class="tabs" aria-label="Bölümler" data-t-attr="aria-label:static.sections"><div class="in">
   <button data-act="tab" data-tab="today" data-lab="tabToday" aria-current="page">Bugün</button>
@@ -516,6 +523,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   <button data-act="tab" data-tab="lines" data-lab="tabLines">Cümleler</button>
   <button data-act="tab" data-tab="settings" data-lab="tabSet">Ayarlar</button>
 </div></nav>
+</div>
 <div class="toast" id="toast" hidden></div>
 <div id="live" class="vh" aria-live="polite" lang="en-US" data-t-lang="tgt"></div>
 
@@ -3933,7 +3941,8 @@ function softRender() {
   if (S.sess && S.sess.type !== 'done') return;
   render();
 }
-function top() { try { window.scrollTo(0, 0); } catch (e) {} }
+function scroller() { return document.getElementById('scroll'); } // the one scrolling area (see .shell)
+function top() { scroller().scrollTop = 0; }
 
 /* ----- Today ----- */
 function rehSuggestion() {
@@ -5011,7 +5020,7 @@ function updPlayer() { var p = document.getElementById('player'); if (p && !S.se
 function keepPlayerVisible() {
   var p = document.getElementById('player'), bar = document.getElementById('trackctl'); if (!p || !bar || !S.track) return;
   var d = p.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12;
-  if (d > 12) { try { window.scrollBy(0, d); } catch (e) {} }
+  if (d > 12) scroller().scrollTop += d;
 }
 /* Bildim / Bilemedim (B mode): grades the TR → EN recall in the same schedule as Tekrar.
    Unanswered cards change nothing. Tapping a marked box again undoes it; so does Geri al for 5 s. */
@@ -5080,7 +5089,7 @@ function trackPlay() {
   if (S.track.list) lockUnlock();
   requestWake(); mediaOn(); trackRun(); render();
   /* bring the card up to just above the controls (the page ends right below them) */
-  setTimeout(function () { try { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 1e6); } }, 30);
+  setTimeout(function () { var sc = scroller(); try { sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }); } catch (e) { sc.scrollTop = sc.scrollHeight; } }, 30);
 }
 function trackRun() {
   var T = S.track; if (!T) return;
@@ -5544,14 +5553,14 @@ window.addEventListener('hashchange', speedHash);
 /* d66, d67: a language or speaker choice reloads the page; come back to Ayarlar at the same place, not to Bugün.
    Kept for this tab only (sessionStorage) and read once. */
 var BACK_KEY = I18N.app.store + '__back'; // the app's prefix, not the language's: the key must survive a language change
-function keepPlace() { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ tab: S.tab, y: window.scrollY || 0 })); } catch (e) {} }
+function keepPlace() { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ tab: S.tab, y: scroller().scrollTop })); } catch (e) {} }
 function backPlace() {
   var b = null;
   try { b = JSON.parse(sessionStorage.getItem(BACK_KEY) || 'null'); sessionStorage.removeItem(BACK_KEY); } catch (e) {}
   if (!b || b.tab !== 'settings') return;
   S.tab = 'settings'; S.backY = +b.y || 0;
 }
-function backScroll() { if (S.backY == null || S.tab !== 'settings') return; var y = S.backY; S.backY = null; try { window.scrollTo(0, y); } catch (e) {} }
+function backScroll() { if (S.backY == null || S.tab !== 'settings') return; var y = S.backY; S.backY = null; scroller().scrollTop = y; }
 function versionLine() {
   var seedV = ''; try { seedV = (JSON.parse(localStorage.getItem(I18N.store + '__seed') || '{}').v) || ''; } catch (e) {}
   return '<p class="hint mono verline">' + tm('versionLine.surumUtc', { esc: esc(appVer()), esc2: esc(APP_BUILT), v: seedV ? ' ' + tm('versionLine.cumleler', { esc: esc(seedV) }) : '' }) + '</p>';

@@ -127,14 +127,14 @@ test('touch: a short press opens the word without a click, a drag or a long pres
     const p = document.querySelector('#view p.en'), r = document.createRange(); r.setStart(document.createTreeWalker(p, 4).nextNode(), 0); r.collapse(true);
     const b = r.getBoundingClientRect(), x = beside ? p.getBoundingClientRect().right - 4 : b.left + 6, y = b.top + b.height / 2;
     const fire = (type, y2, at) => { const t = new Touch({ identifier: 1, target: p, clientX: x, clientY: y2 }), e = new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] }); Object.defineProperty(e, 'timeStamp', { value: at }); p.dispatchEvent(e); return e.defaultPrevented; };
-    fire('touchstart', y, 1000); window.scrollBy(0, scroll || 0); return fire('touchend', y + dy, 1000 + (ms || 100));
+    fire('touchstart', y, 1000); document.getElementById('scroll').scrollTop += scroll || 0; return fire('touchend', y + dy, 1000 + (ms || 100));
   }, [dy, scroll, ms, beside]);
   expect(await press(40)).toBe(false);
   expect(await press(0, 0, 500)).toBe(false);
   expect(await press(0, 0, 100, true)).toBe(false); // beside the words: the system's, so it can let go of selected text
   expect(await page.evaluate(() => window.__sheet.isOpen())).toBe(false);
   for (const [scroll, ms] of [[0, 100], [0, 490], [30, 100]]) { // 30: the flow scrolled the page under the finger; the word first touched counts
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => { document.getElementById('scroll').scrollTop = 0; });
     expect(await press(0, scroll, ms)).toBe(true); // the browser's click is called off, so it cannot come twice
     await expect(box(page)).toHaveClass(/open/);
     await expect(box(page).locator('.gt')).toHaveText('Hola');
