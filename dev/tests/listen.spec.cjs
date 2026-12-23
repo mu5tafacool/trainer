@@ -86,7 +86,7 @@ test('Dinle B: going back to a card marked ✓ plays its English again', async (
   await expect(ok).toHaveAttribute('aria-pressed', 'true'); // the mark stays
 });
 
-test('Dinle: Kilitte çal needs a shipped clip for every line; without one the timers play and the screen says so', async ({ page }) => {
+test('Dinle: Kilitte çal plays the cards with a shipped clip; with none the timers play and the screen says so', async ({ page }) => {
   await setup(page); // no voice packs here
   const sub = page.locator('.hero .sub'), chip = page.locator('#tr-lock');
   await expect(chip).toBeChecked();

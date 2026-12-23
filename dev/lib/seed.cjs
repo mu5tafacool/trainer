@@ -41,4 +41,4 @@ async function encryptSeed(html, pass, data, version) {
 
 const answersOf = (data) => (Array.isArray(data.answers) ? Object.fromEntries(data.answers.map((a) => [a._id, a])) : data.answers);
 
-module.exports = { readSeedMeta, decryptSeed, encryptSeed, answersOf, readFile: (p) => fs.readFileSync(p, 'utf8') };
+module.exports = { readSeedMeta, deriveKey, decryptSeed, encryptSeed, answersOf, readFile: (p) => fs.readFileSync(p, 'utf8') };

@@ -390,6 +390,8 @@ details.howto summary { cursor: pointer; color: var(--accent); font-weight: 500;
 details.howto ol { margin: 6px 0 10px; padding-inline-start: 20px; display: grid; gap: 3px; }
 details.howto .k { font-weight: 600; margin-top: 8px; }
 details.howto p { color: var(--muted); }
+details.lockskip { text-align: start; margin-top: 6px; }
+details.lockskip ul { margin: 4px 0 0; padding-inline-start: 20px; display: grid; gap: 3px; }
 details.howto + details.howto { border-top: 1px solid var(--rule); padding-top: 4px; }
 ul.help { margin: 6px 0 10px; padding-inline-start: 18px; display: grid; gap: 6px; color: var(--ink); font-size: 14px; line-height: 1.45; }
 ul.help b { font-weight: 600; }
@@ -823,6 +825,8 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "renderTrack.dinle": "Dinle",
     "renderTrack.ekranKilitliykenDeCalar": "Ekran kilitliyken de çalar.",
     "renderTrack.buKapsamdaCumleninHazir": "Bu kapsamda {miss} cümlenin hazır sesi yok.",
+    "renderTrack.kartKilitteAtlanir": "{n} kart kilitte atlanır",
+    "renderTrack.hazirSesiYokKendi": "Bu cümlelerin hazır sesi yok (kendi yazdığın ya da düzenlediğin). Ekran açıkken dinlemek için Kilitte çal'ı kapat.",
     "renderTrack.ekranAcikKalmaliKilitlenince": "Ekran açık kalmalı; kilitlenince ses durur.{v}",
     "renderTrack.aGolgeleme": "A · Gölgeleme",
     "renderTrack.bSesliRecall": "B · Hatırlama",
@@ -1377,10 +1381,11 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
      off = parts of the app it does not have (screens and guide sections ask appHas(), never the app's name):
        rehearse (Cevap provası and its suggestion), mock (Mülakat), kalip (Kalıp), skeleton (İskelet turu), question (a spoken question
        before an answer; a travel set's 'answers' are topics).
-     gender = the app asks the speaker's gender once (lines that change with it carry "<lang>~f"). */
+     gender = the app asks the speaker's gender once (lines that change with it carry "<lang>~f").
+     audio = the app's own clip store (IndexedDB), so one app never prunes the other's clips. */
   var APPS = {
-    interview: { store: 'mt1:', tgts: ['en'], off: [], gender: false },
-    travel: { store: 'mt2:', tgts: ['en', 'es', 'fr'], off: ['rehearse', 'mock', 'skeleton', 'question'], gender: true, me: true }
+    interview: { store: 'mt1:', audio: 'mt-audio', tgts: ['en'], off: [], gender: false },
+    travel: { store: 'mt2:', audio: 'mt2-audio', tgts: ['en', 'es', 'fr'], off: ['rehearse', 'mock', 'skeleton', 'question'], gender: true, me: true }
   };
   function pickApp() { var m = document.querySelector && document.querySelector('meta[name="mt-app"]'); var a = m && m.getAttribute('content'); return APPS[a] ? a : 'interview'; }
   var APP_ID = pickApp(), APP = APPS[APP_ID];
@@ -1486,6 +1491,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     travel: { tr: {
       "applySeed.yeniCevapVeGuncellenen": "{added} yeni konu ve güncellenen satırlar eklendi.",
       "applySeed.cevaplarGuncellendi": "Cümleler güncellendi.",
+      "voicePanel.sayfaKendisiOkurHazir": "Sayfa kendisi okur: hazır ses dosyalarından ({tgt.name} ve {src.name}, her dilin kendi anlatıcısıyla; VoxCPM2 ile üretildi, OpenBMB, Apache-2.0 lisansı). Dosyası olmayan satır, örneğin kendi yazdığın, cihaz sesiyle okunur.",
       "queueTxt.siradakiYeniCevap": "Sıradaki yeni konu",
       "queueTxt.yeniCevapSirasi": "Yeni konu sırası: {p}",
       "render.cumlelerEklendigindeBuradaCevaplara": "Cümleler eklendiğinde burada konulara göre görünecek.",
@@ -1604,9 +1610,10 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   if (window.claude) return;
   window.__LOCAL_TRAINER__ = true;
   var P = window.__i18n.store; // mt1: for the interview app; mt2:<target>: for travel (each language pair apart)
-  function get(k) { try { var v = localStorage.getItem(P + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
-  function put(k, v) { localStorage.setItem(P + k, JSON.stringify(v)); }
-  function del(k) { try { localStorage.removeItem(P + k); } catch (e) {} }
+  var AP = window.__i18n.app.store; // the app's own keys, the same for every language pair (its clip store and clip list)
+  function get(k, at) { try { var v = localStorage.getItem((at || P) + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function put(k, v, at) { localStorage.setItem((at || P) + k, JSON.stringify(v)); }
+  function del(k, at) { try { localStorage.removeItem((at || P) + k); } catch (e) {} }
   function keys(prefix) { var out = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(P + prefix) === 0) out.push(k.slice(P.length)); } } catch (e) {} return out; }
   window.__i18n.setTerms(get('__terms'));
   var listeners = [];
@@ -1669,6 +1676,8 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     return { job: P.me.job, hobby: P.me.hobby, frame: frame };
   })(SEED.plain);
   window.__glossAll = (SEED.plain && SEED.plain.gloss) || null; // d69: the word box of an open set (travel); none in the interview app
+  var CLIPS = null; // an open set's clips in every language and form (setClips), made once when first asked
+  window.__setClips = SEED.plain ? function () { return CLIPS || (CLIPS = setClips(SEED.plain, SRC, window.__i18n.app.tgts)); } : null;
   var AUDIO = JSON.parse(document.getElementById('audio-meta').textContent);
   function aesKey(raw) { return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']); }
   function deriveRaw(pass) {
@@ -1681,9 +1690,10 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   function decryptAnswers(key) {
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(SEED.i) }, key, b64d(SEED.c)).then(function (pt) { return JSON.parse(new TextDecoder().decode(pt)); });
   }
+  /* a pack: IV + AES-GCM(seed key, plaintext); an open set's packs (AUDIO.plain, travel) are the plaintext itself */
   function fetchPack(key, pk) {
     return fetch(pk.file).then(function (r) { if (!r.ok) throw new Error('audio ' + r.status); return r.arrayBuffer(); }).then(function (buf) {
-      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(buf, 0, 12) }, key, new Uint8Array(buf, 12));
+      return AUDIO.plain ? buf : crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(buf, 0, 12) }, key, new Uint8Array(buf, 12));
     }).then(function (pt) {
       var dv = new DataView(pt), hl = dv.getUint32(0), hdr = JSON.parse(new TextDecoder().decode(new Uint8Array(pt, 4, hl))), base = 4 + hl;
       return hdr.items.map(function (it) { return { k: it.k, text: it.text, type: hdr.type, p: pk.v, buf: pt.slice(base + it.off, base + it.off + it.len) }; });
@@ -1774,26 +1784,56 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
      {city:<form>} the word before the city as the set's me.forms gives it per language (fr de / d'Istanbul); {job} and {hobby} from d.me's lists in the target's form, a job's [m, f] by
      the speaker's gender, or the speaker's own words for the language; a job with its own "line" (öğrenci) replaces
      the sentence. */
-  function trDen(w) {
-    var t = w.toLocaleLowerCase(SRC).replace(/[^a-zçğıöşüâîû]/g, ''), v = (t.match(/[aeıioöuüâîû]/g) || ['a']).pop(); // the source line is Turkish
-    return w + "'" + (/[fstkçşhp]$/.test(t) ? 't' : 'd') + (/[eiöüî]/.test(v) ? 'e' : 'a') + 'n';
+  /* a line's slots filled: v = { name, city, job, hobby } as said in this language (a job already in the speaker's gender);
+     forms = d.me.forms; the first letter capitalised in the source language's way. Pure (no state): the voice tool runs
+     it too (dev/tools/voices.cjs reads it from this file), so a shipped clip has the app's exact text. */
+  function slotText(t, lang, src, v, forms) {
+    var den = function (w) { // the source line is Turkish
+      var x = w.toLocaleLowerCase(src).replace(/[^a-zçğıöşüâîû]/g, ''), vw = (x.match(/[aeıioöuüâîû]/g) || ['a']).pop();
+      return w + "'" + (/[fstkçşhp]$/.test(x) ? 't' : 'd') + (/[eiöüî]/.test(vw) ? 'e' : 'a') + 'n';
+    };
+    var city = function (f) { // forms[f][lang] = [before a consonant, before a vowel], e.g. de / d'
+      var w = ((forms || {})[f] || {})[lang]; return w ? w[/^[aeiouyhâàäéèêëîïôöûüİI]/i.test(v.city) ? 1 : 0] + v.city : v.city;
+    };
+    var out = String(t).replace(/\{(\w+)(?::(\w+))?\}/g, function (_, k, f) { return k !== 'city' ? v[k] : f === 'den' ? den(v.city) : f ? city(f) : v.city; });
+    return out.charAt(0).toLocaleUpperCase(src) + out.slice(1);
+  }
+  /* every clip an open set (travel) can play, "lang|text" → clip key: each line in the source and every target language
+     (a female form "<lang>~f" too), each Tanışma line for every job and hobby of the set's lists in both genders (name
+     and city are the speaker's own: no clip), and Kalıp situations and examples. Pure, like slotText: the voice tool
+     voices exactly these, and the device keeps the clips of every language and form it has (pruneAudio). */
+  function setClips(d, src, tgts) {
+    var out = {}, langs = [src].concat(tgts), me = d.me || {};
+    var add = function (k, lang, text) { if (text && !out[lang + '|' + text]) out[lang + '|' + text] = k + '.' + lang; };
+    var both = function (v) { return Array.isArray(v) ? v : [v]; }; // [m, f], or one word for both
+    Object.keys(d.answers || {}).forEach(function (id) {
+      (d.answers[id].lines || []).forEach(function (l) {
+        langs.forEach(function (lang) {
+          if (!l.need) { add(l.id, lang, l[lang]); add(l.id + '~f', lang, l[lang + '~f']); return; }
+          (l.need === 'job' || l.need === 'hobby' ? me[l.need] || [] : []).forEach(function (x) {
+            both(x.line ? x.line[lang] : x[lang]).forEach(function (w, g) {
+              var v = {}; v[l.need] = w;
+              if (w) add(l.id + '-' + x.id + (g ? '~f' : ''), lang, slotText(x.line ? w : l[lang], lang, src, v, me.forms));
+            });
+          });
+        });
+      });
+    });
+    (d.kalip || []).forEach(function (k) {
+      (k.durum || []).forEach(function (x, i) {
+        var id = 'kp-' + k.id + '-' + i;
+        add(id, src, x[src]);
+        tgts.forEach(function (lang) { add(id, lang, (x.ex || {})[lang]); add(id + '~f', lang, (x['ex~f'] || {})[lang]); });
+      });
+    });
+    return out;
   }
   function meLines(d, fem) {
     var M = window.__i18n.me(), pick = function (list, v) { return v && typeof v === 'object' ? v : (list || []).filter(function (x) { return x.id === v; })[0]; };
     var job = pick(d.me.job, M.job), hob = pick(d.me.hobby, M.hobby), says = function (x) { return !!x && !!(x.line || (x[SRC] && x[TGT])); };
     var has = { name: !!M.name, city: !!M.city, job: says(job), hobby: says(hob) }; // own words without this language: no line
     var form = function (v) { return Array.isArray(v) ? v[fem ? 1 : 0] : v; };
-    var cap = function (t) { return t.charAt(0).toLocaleUpperCase(SRC) + t.slice(1); };
-    var cityForm = function (f, lang) { // d.me.forms[f][lang] = [before a consonant, before a vowel], e.g. de / d'
-      var w = ((d.me.forms || {})[f] || {})[lang]; return w ? w[/^[aeiouyhâàäéèêëîïôöûüİI]/i.test(M.city) ? 1 : 0] + M.city : M.city;
-    };
-    var fill = function (t, lang) {
-      return cap(String(t).replace(/\{(\w+)(?::(\w+))?\}/g, function (_, k, f) {
-        if (k === 'name') return M.name;
-        if (k === 'city') return f === 'den' ? trDen(M.city) : f ? cityForm(f, lang) : M.city;
-        return form((k === 'job' ? job : hob)[lang]);
-      }));
-    };
+    var fill = function (t, lang) { return slotText(t, lang, SRC, { name: M.name, city: M.city, job: job && form(job[lang]), hobby: hob && form(hob[lang]) }, d.me.forms); };
     d.gone = [];
     Object.keys(d.answers).forEach(function (id) {
       var a = d.answers[id], tpl = false;
@@ -1833,7 +1873,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   /* ---- audio store (IndexedDB): 'clips' = shipped pack, 'gen' = voiced on this device ---- */
   function idb() {
     return new Promise(function (res, rej) {
-      var r = indexedDB.open('mt-audio', 2);
+      var r = indexedDB.open(window.__i18n.app.audio, 2);
       r.onupgradeneeded = function () { var d = r.result; if (!d.objectStoreNames.contains('clips')) d.createObjectStore('clips'); if (!d.objectStoreNames.contains('gen')) d.createObjectStore('gen'); };
       r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
     });
@@ -1891,7 +1931,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   }
   function publish(items) {
     PACK = (items || []).map(function (it) { return { k: it.k, text: it.text }; });
-    put('__clipidx', { v: AUDIO.v, items: PACK }); publishAll(); return PACK;
+    put('__clipidx', { v: AUDIO.v, items: PACK }, AP); publishAll(); return PACK;
   }
   function idbGet(store, k) {
     return idb().then(function (d) { return new Promise(function (res, rej) { var q = d.transaction(store).objectStore(store).get(k); q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; }); });
@@ -2087,25 +2127,31 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     var miss = window.__ttsMissing();
     if (miss.length && miss.length <= 40) window.__localTTS.queue(miss);
   }
-  /* download only the packs this device does not have yet (a device from before packs had ids holds the legacy pack as __audio.v) */
+  /* a pack with a language (an open set has one pack per language) is downloaded once this pair plays that language; a
+     pack without one always. Packs of the app's other languages already here stay (switching back downloads nothing). */
+  function wanted(p) { return !p.lang || p.lang === TGT || p.lang === SRC; }
+  /* download only the wanted packs this device does not have yet (a device from before packs had ids holds the legacy pack as __audio.v) */
   function installAudio(key) {
-    var st = get('__audio') || {}, have = st.packs || (st.v ? [st.v] : []), legacy = st.legacy || (st.packs ? null : st.v) || null;
+    var st = get('__audio', AP) || {}, have = st.packs || (st.v ? [st.v] : []), legacy = st.legacy || (st.packs ? null : st.v) || null;
     return idbKeys('clips').then(function (cur) {
       if (!cur.length) have = [];
-      var need = AUDIO.packs.filter(function (p) { return have.indexOf(p.v) < 0; });
-      return need.reduce(function (pr, p) { return pr.then(function () { return fetchPack(key, p).then(idbPutItems); }); }, Promise.resolve());
+      var need = AUDIO.packs.filter(function (p) { return wanted(p) && have.indexOf(p.v) < 0; });
+      // offline or a failed download: what came in is kept and used; the rest is tried again at the next opening
+      return need.reduce(function (pr, p) { return pr.then(function () { return fetchPack(key, p).then(idbPutItems).then(function () { have.push(p.v); }); }); }, Promise.resolve())
+        .catch(function (e) { console.warn('pack download failed', e); });
     }).then(function () {
       var keep = AUDIO.packs.map(function (p) { return p.v; });
-      return idbPrune(keep, legacy).then(function () { put('__audio', { v: AUDIO.v, packs: keep, legacy: legacy, n: AUDIO.n }); return idbIndex(); });
+      return idbPrune(keep, legacy).then(function () { put('__audio', { v: AUDIO.v, packs: keep.filter(function (v) { return have.indexOf(v) >= 0; }), legacy: legacy, n: AUDIO.n }, AP); return idbIndex(); });
     }).then(publish);
   }
   function loadPack() {
-    var meta = get('__audio');
-    if (meta && meta.v === AUDIO.v) {
-      var ix = get('__clipidx');
+    var meta = get('__audio', AP);
+    if (meta && meta.v === AUDIO.v && AUDIO.packs.every(function (p) { return !wanted(p) || (meta.packs || []).indexOf(p.v) >= 0; })) {
+      var ix = get('__clipidx', AP);
       if (ix && ix.v === AUDIO.v && ix.items && ix.items.length) { PACK = ix.items; publishAll(); return Promise.resolve(PACK); }
-      return idbIndex().then(function (items) { if (items.length) return publish(items); del('__audio'); return loadPack(); });
+      return idbIndex().then(function (items) { if (items.length) return publish(items); del('__audio', AP); return loadPack(); });
     }
+    if (AUDIO.plain) return installAudio(null);
     return storedKey().then(function (key) { return key ? installAudio(key) : null; });
   }
   function loadAudio() {
@@ -2117,7 +2163,10 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     var g = document.getElementById('gate'), f = document.getElementById('gate-form'), inp = document.getElementById('gate-pass'),
       err = document.getElementById('gate-err'), btn = f.querySelector('button'), sub = document.getElementById('gate-sub'), skip = document.getElementById('gate-skip');
     var seed0 = get('__seed'), seeded = !!seed0, stale = seeded && seed0.v !== SEED.v;
-    if (SEED.plain) { if (!seeded || stale) applySeed(SEED.plain); return; } // an open set: nothing to unlock
+    if (SEED.plain) { // an open set: nothing to unlock; its voice packs are open too
+      if (!seeded || stale) applySeed(SEED.plain);
+      loadAudio().catch(function (e) { console.warn('audio load failed', e); }); return;
+    }
     function show(mode) {
       if (mode === 'audio') { sub.textContent = tm('show.kaliteliSesPaketiGeldi'); skip.hidden = false; }
       if (mode === 'data') { sub.textContent = tm('show.yeniCevaplarGeldiEklemek'); skip.hidden = false; }
@@ -4734,10 +4783,16 @@ window.__lock = { mp3Clip: mp3Clip, steps: lockSteps, join: lockJoin, t: lockT }
 /* the question is said before the first line of an answer (Akış, not over a mixed list) */
 function trackAskQ(items, i, cfg) { return cfg.mode === 'C' && appHas('question') && cfg.scope !== 'learned' && cfg.scope !== 'all' && (i === 0 || items[i - 1].a !== items[i].a); }
 function lockNeeds(it, mode, q) { var o = [[TGT, it.l[TGT]]]; if (mode === 'B' || (mode === 'A' && srcFirstFor(it))) o.push([SRC, it.l[SRC]]); if (q) o.push([TGT, it.a.q]); return o; }
-function lockMissing(items, cfg) { // how many cards have a text without a shipped clip
-  return items.filter(function (it, i) { return !lockNeeds(it, cfg.mode, trackAskQ(items, i, cfg)).every(function (x) { return /^idb:/.test(fileFor(x[1], x[0]) || ''); }); }).length;
+/* the cards the locked screen can play: every text has a shipped clip. A card without one (a line the user wrote or
+   edited, a name of their own) is left out of that track; with the screen on and Kilitte çal off it is read as before.
+   Again until no card goes, since leaving one out can make the next card the first of its answer (its question). */
+function lockKeep(items, cfg) {
+  var k = items, n;
+  do { n = k.length; k = k.filter(function (it, i) { return lockNeeds(it, cfg.mode, trackAskQ(k, i, cfg)).every(function (x) { return /^idb:/.test(fileFor(x[1], x[0]) || ''); }); }); } while (k.length && k.length < n);
+  return k;
 }
-function lockCan(items, cfg) { return U.settings.lockPlay !== false && !!window.__clipBuf && items.length > 0 && !lockMissing(items, cfg); }
+function lockSkips(items, cfg) { var k = lockKeep(items, cfg); return items.filter(function (it) { return k.indexOf(it) < 0; }); } // the cards left out
+function lockCan(items, cfg) { return U.settings.lockPlay !== false && !!window.__clipBuf && lockKeep(items, cfg).length > 0; }
 /* reads the clips of the cards and joins them: a promise of the track with its url */
 function lockMake(list, mode) {
   var keys = {}, bufs = {};
@@ -4881,8 +4936,9 @@ function renderTrack() {
   if (c.scope === 'due' && c.mode === 'C') c.scope = 'learned';
   var scope = (c.scope === 'learned' && !anyLearned) ? 'all' : c.scope;
   var nDue = trackItems({ scope: 'due', mode: 'C' }).length;
-  var look = { scope: scope, mode: c.mode }, list = trackItems(look), locked = S.track ? !!S.track.list : lockCan(list, look), miss = locked ? 0 : lockMissing(list, look);
-  var h = '<section class="hero"><h1>' + tm('renderTrack.dinle') + '</h1><p class="sub">' + (locked ? tm('renderTrack.ekranKilitliykenDeCalar') : tm('renderTrack.ekranAcikKalmaliKilitlenince', { v: U.settings.lockPlay !== false && miss ? ' ' + tm('renderTrack.buKapsamdaCumleninHazir', { miss: miss }) : '' })) + '</p></section>';
+  var look = { scope: scope, mode: c.mode }, list = trackItems(look), locked = S.track ? !!S.track.list : lockCan(list, look);
+  var skip = S.track || U.settings.lockPlay === false ? [] : lockSkips(list, look);
+  var h = '<section class="hero"><h1>' + tm('renderTrack.dinle') + '</h1><p class="sub">' + (locked ? tm('renderTrack.ekranKilitliykenDeCalar') : tm('renderTrack.ekranAcikKalmaliKilitlenince', { v: skip.length ? ' ' + tm('renderTrack.buKapsamdaCumleninHazir', { miss: skip.length }) : '' })) + '</p>' + (locked && skip.length ? lockSkipList(skip) : '') + '</section>';
   h += '<div class="seg">' + [['A', tm('renderTrack.aGolgeleme')], ['B', tm('renderTrack.bSesliRecall')], ['C', tm('renderTrack.akis')]].map(function (m) { return '<button data-act="trackMode" data-m="' + m[0] + '" aria-pressed="' + (c.mode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>';
   if (U.settings.voiceMode === 'siri') h += ('<p class="siri-hint">' + tm('renderTrack.dinleSekmesiOtomatikCalistigi') + '</p>');
   function opt(v, t) { return '<option value="' + esc(v) + '"' + (scope === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }
@@ -4901,6 +4957,10 @@ function renderTrack() {
   h += '<div class="player' + (playing ? '' : ' idle') + '" id="player">' + playerInner() + '</div>';
   h += '<div id="trackctl" class="trackbar">' + trackCtl() + '</div>';
   return h;
+}
+/* which cards the locked screen leaves out, and why: opened by a tap, closed by default */
+function lockSkipList(skip) {
+  return '<details class="howto lockskip"><summary>' + tm('renderTrack.kartKilitteAtlanir', { n: skip.length }) + '</summary><p class="hint">' + tm('renderTrack.hazirSesiYokKendi') + '</p><ul>' + skip.map(function (it) { return '<li>' + esc(it.l[TGT]) + '</li>'; }).join('') + '</ul></details>';
 }
 function trackCtl() {
   var T = S.track;
@@ -5001,7 +5061,8 @@ function trackPlay() {
   if (!items.length) { toast(tm('trackPlay.buKapsamdaSatirYok')); return; }
   endSess();
   stopAudio();
-  S.track = { items: items, i: 0, phase: '', tok: null, paused: false, revealed: false, undo: null, list: lockCan(items, S.trackCfg), kept: [], h: null };
+  var list = lockCan(items, S.trackCfg); if (list) items = lockKeep(items, S.trackCfg);
+  S.track = { items: items, i: 0, phase: '', tok: null, paused: false, revealed: false, undo: null, list: list, kept: [], h: null };
   if (S.track.list) lockUnlock();
   requestWake(); mediaOn(); trackRun(); render();
   /* bring the card up to just above the controls (the page ends right below them) */
@@ -5413,7 +5474,7 @@ function importCode(code) {
 /* on-device voice for new/edited English lines (offline app only; engine lives in the page shim) */
 /* texts the answers use, for dropping clips of edited or deleted lines (window.__pruneAudio, a few seconds after a change) */
 function usedTexts() {
-  var m = {};
+  var m = window.__setClips ? Object.assign({}, window.__setClips()) : {}; // an open set: clips of its other languages and forms stay
   (S.answers || []).forEach(function (a) {
     if (a.q) m[TGT + '|' + a.q] = 1; if (a.qtr) m[SRC + '|' + a.qtr] = 1;
     a.lines.forEach(function (l) { if (l[TGT]) m[TGT + '|' + l[TGT]] = 1; if (l[SRC]) m[SRC + '|' + l[SRC]] = 1; });
