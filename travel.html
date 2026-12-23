@@ -1415,10 +1415,10 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   /* what the code needs to know about a language; the code asks this table, never "is it English?" */
   var LANGS = {
     // check: 'verify3' = the detailed English rules; '' = the general check (words in order, any language)
-    // nli: the meaning model knows it · autoMk: common frames are found by themselves when a line has no pattern marked
+    // nli: the meaning model knows it · kp: fixed phrases and frames for a line with no pattern marked (see autoMk); none = no automatic pattern
     // sample: the voice test's sentence when the set is empty · say: [[pattern, spoken form]] for a voice · hear: word → how
     // dictation writes it (everyday words only; a set's own terms come with the set, see setTerms)
-    en: { bcp: 'en-US', dir: 'ltr', voice: /^en[-_]US/i, spaces: true, check: 'verify3', nli: true, autoMk: true, negEx: 'not, no, never',
+    en: { bcp: 'en-US', dir: 'ltr', voice: /^en[-_]US/i, spaces: true, check: 'verify3', nli: true, negEx: 'not, no, never',
       sample: 'This is a short voice test.',
       say: [['go/no-go', 'go, no-go'], ['\\bA/B\\b', 'A B'], ['(\\d)\\s*×\\s*(\\d)', '$1 by $2']],
       hear: {
@@ -1426,13 +1426,47 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
         // same sound, another spelling: a dictation slip, not a pronunciation one (only used when the line has the word)
         right: ['write'], rows: ['rose'], suite: ['sweet'], suites: ['sweets'], there: ['their'], their: ['there'],
         // short i / long ii pairs dictation mixes up (ship – sheep)
-        ship: ['sheep'], list: ['least'], still: ['steal'], it: ['eat'], team: ['tim'], keep: ['kip'], seen: ['sin'] } },
-    tr: { bcp: 'tr-TR', dir: 'ltr', voice: /^tr/i, spaces: true, check: '', nli: false, autoMk: false, sample: 'Bu kısa bir ses denemesi.' },
+        ship: ['sheep'], list: ['least'], still: ['steal'], it: ['eat'], team: ['tim'], keep: ['kip'], seen: ['sin'] },
+      // automatic pattern for a line with none marked: our own list of reusable phrases (lower case), then sentence frames.
+      // A pattern never holds a number, a name or a {slot}; it covers at most 60% of a line longer than 7 words.
+      kp: {
+        phrases: [
+          // openers and links
+          'first of all', 'on the other hand', 'for example', 'for instance', 'as a result', 'in the end', 'at the same time',
+          'in other words', 'to be honest', 'in my experience', 'the main reason', 'the first thing', 'one example',
+          'by the end', 'from day one', 'from the start', 'at first', 'after that', 'right after', 'as soon as', 'so that',
+          'even if', 'instead of', 'rather than', 'as well as', 'in addition', 'because of', 'thanks to', 'depending on',
+          'in the meantime', 'in general', 'in short', 'to sum up', 'at the moment', 'so far', 'up to now',
+          // work and decisions
+          'it depends on', 'it turned out', 'it was my job to', 'i was responsible for', 'i took ownership of',
+          'i would start by', "i'd start by", "i'd rather", 'my first step', 'the next step', 'the root cause', 'the risk is',
+          'the trade-off', 'the goal was', 'i learned to', 'i learned that', 'looking back', 'i agree that', 'my recommendation is', 'i recommend', 'i made sure',
+          'i make sure', 'in writing', 'write down', 'step by step', 'one by one', 'on time', 'in time', 'every time',
+          'every day', 'every night', 'all the time', 'most of the time', 'on purpose', 'by mistake', 'in advance',
+          'as planned', 'on track', 'behind schedule', 'ahead of schedule', 'take responsibility for', 'deal with',
+          'work on', 'focus on', 'keep in mind', 'make a decision', 'raise the issue', 'ask for help', 'give feedback',
+          // testing and quality
+          'fails the build', 'flaky tests', 'a product bug', 'a test bug', 'test data', 'root cause analysis',
+          'regression tests', 'code review', 'release notes', 'edge cases', 'end to end', 'in parallel', 'the happy path',
+          // everyday and travel
+          'thank you very much', 'excuse me', 'could you', 'could i have', 'do you have', 'how much is', 'how long does it take',
+          'where is', 'what time is', "i'd like to", 'i would like to', 'is it possible to', 'a little more', 'see you soon',
+          'have a nice day', "i don't understand", "i'm looking for", 'on the right', 'on the left', 'go straight' ],
+        // frames: one capture at the start or around a link word (regexes on the original text)
+        frames: [
+          /^(?:(?:First|Second|Third|Then|Next|Last|Finally|Also|Today|Now|Once|For example),? )?(?:I|We|It|They)(?:'m|'d|'ve|'ll)? (?:also |only |then |never |always )?[a-z]+(?: (?:with|to|on|for|that|from|by|it|the|a))?/,
+          /\b(?:If|if|When|when|Before|before|After|after|Until|until|While|while) (?:a|an|the|it|we|I|they|you|this|my|our)(?: [\w'-]+){1,3}(?=,)/,
+          /\b(?:so|because|but|and then) (?:I|we|it|they|the \w+)(?:'d|'m)? [a-z]+/,
+          /\b(?:instead of|without) \w+ing(?: \w+)?/,
+          /\b(?:took|takes|take) about/,
+          /\b(?:I|we)(?:'d| would) [a-z]+/,
+          /\bthe same \w+/ ] } },
+    tr: { bcp: 'tr-TR', dir: 'ltr', voice: /^tr/i, spaces: true, check: '', nli: false, sample: 'Bu kısa bir ses denemesi.' },
     /* v1 · 3a/5 (d64): rules for the general check. marks: false = accents are not counted (café = cafe; dictation and keyboards
        differ on them), keepTilde = ñ stays a letter of its own · neg = words that make a sentence negative (one is enough) ·
        one = "a / one" words, equal to 1 but not a number on their own · and = the word inside a number (treinta y uno) ·
        num = number words (accents already folded), x20 = quatre-vingts */
-    es: { bcp: 'es-ES', dir: 'ltr', voice: /^es/i, spaces: true, check: '', nli: false, autoMk: false, marks: false, keepTilde: true, sample: 'Esta es una prueba de voz.',
+    es: { bcp: 'es-ES', dir: 'ltr', voice: /^es/i, spaces: true, check: '', nli: false, marks: false, keepTilde: true, sample: 'Esta es una prueba de voz.',
       neg: ['no', 'nunca', 'jamas', 'nada', 'nadie', 'ninguno', 'ninguna', 'ningun', 'ningunos', 'ningunas', 'tampoco', 'ni'], negEx: 'no, nunca, nada',
       one: ['un', 'una', 'uno'], and: ['y'],
       num: { cero: 0, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14,
@@ -1441,7 +1475,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
         cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, doscientos: 200, doscientas: 200, trescientos: 300,
         trescientas: 300, cuatrocientos: 400, cuatrocientas: 400, quinientos: 500, quinientas: 500, seiscientos: 600, seiscientas: 600, setecientos: 700,
         setecientas: 700, ochocientos: 800, ochocientas: 800, novecientos: 900, novecientas: 900, mil: 1000 } },
-    fr: { bcp: 'fr-FR', dir: 'ltr', voice: /^fr/i, spaces: true, check: '', nli: false, autoMk: false, marks: false, sample: 'Ceci est un essai de voix.',
+    fr: { bcp: 'fr-FR', dir: 'ltr', voice: /^fr/i, spaces: true, check: '', nli: false, marks: false, sample: 'Ceci est un essai de voix.',
       neg: ['ne', 'n', 'pas', 'jamais', 'rien', 'aucun', 'aucune', 'guere', 'nulle'], negEx: 'ne … pas, jamais, rien',
       one: ['un', 'une'], and: ['et'], x20: true,
       num: { zero: 0, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14,
@@ -3090,16 +3124,6 @@ function swList(rows) { return '<div class="swlist">' + rows.filter(Boolean).joi
 /* ---- pattern highlight (kalıp): mk = 1–2 multi-word chunks of en, in order. Edited text keeps the chunks it still contains;
    a line without chunks (added by hand) gets common English frames picked automatically. ---- */
 function keepMk(mk, en) { var at = 0, r = []; (mk || []).forEach(function (c) { var k = en.indexOf(c, at); if (k >= 0) { r.push(c); at = k + c.length; } }); return r; }
-var KP_AUTO = [
-  /^(?:(?:First|Second|Third|Then|Next|Last|Finally|Also|Today|Now|Once|In \w+ \d{4}|In \d{4}|For example),? )?(?:I|We|It|They)(?:'m|'d|'ve|'ll)? (?:also |only |then |never |always )?[a-z]+(?: (?:with|to|on|for|that|from|by))?/,
-  /\b(?:If|if|When|when|Before|before|After|after|Until|until|While|while) (?:a|an|the|it|we|I|they|you|this|my|our)(?: [\w'-]+){1,3}(?=,)/,
-  /\b(?:so|because|but|and then) (?:I|we|it|they|the \w+)(?:'d|'m)? [a-z]+/,
-  /\binstead of \w+(?: \w+)?/,
-  /\bmore than [\d,]+ \w+/,
-  /\b(?:took|takes|take) about [\w.,]+ \w+/,
-  /\b(?:I|we)(?:'d| would) [a-z]+/,
-  /\bthe same \w+/
-];
 /* the pattern library = every marked chunk on this device (longest first); rebuilt when lines or chunks change */
 var kpLib = { sig: '', list: [] };
 function kpLibrary() {
@@ -3132,18 +3156,39 @@ function libHits(en) {
   });
   return hits;
 }
-function autoMk(en) {
-  var hits = libHits(en).slice(0, 2);
-  KP_AUTO.forEach(function (re) {
-    if (hits.length >= 2) return;
-    var m = re.exec(en); if (!m) return;
-    var c = m[0].replace(/[\s,]+$/, ''); if (c.split(/\s+/).length < 2) return;
-    var a = m.index, b = a + c.length;
-    if (hits.some(function (h) { return a < h.b && b > h.a; })) return;
-    hits.push({ a: a, b: b, c: c });
-  });
-  return hits.sort(function (x, y) { return x.a - y.a; }).slice(0, 2).map(function (h) { return h.c; });
+/* candidates → the pattern: in the order given (own library, phrase list, frames), at most 2, each 2+ words, no overlap,
+   no number, name or {slot}, and together at most 60% of a line longer than 7 words; returned in sentence order */
+var KP_MAX = 0.6, KP_SHORT = 7;
+function kpWords(t) { return String(t).split(/\s+/).filter(function (w) { return /[a-z]/i.test(w); }); }
+function kpClean(c, atStart) {
+  if (/\d|[{}]/.test(c)) return false;                                  // numbers and slots belong to the story
+  return kpWords(c).every(function (w, i) { return (i === 0 && atStart) || !/^[A-Z]/.test(w) || /^I(?:'|$)/.test(w); }); // a capital inside = a name
 }
+function pickChunks(en, cands) {
+  var all = kpWords(en).length, cap = all > KP_SHORT ? Math.floor(all * KP_MAX) : all, used = 0, out = [];
+  cands.forEach(function (h) {
+    if (out.length >= 2) return;
+    var c = h.c.replace(/[\s,;:]+$/, ''), b = h.a + c.length, n = kpWords(c).length;
+    if (n < 2 || used + n > cap || !kpClean(c, !/\S/.test(en.slice(0, h.a)))) return;
+    if (out.some(function (o) { return h.a < o.b && b > o.a; })) return;
+    out.push({ a: h.a, b: b, c: c }); used += n;
+  });
+  return out.sort(function (x, y) { return x.a - y.a; }).map(function (h) { return h.c; });
+}
+function phraseHits(en, list) {
+  var low = en.toLowerCase(), hits = [];
+  (list || []).slice().sort(function (x, y) { return y.length - x.length; }).forEach(function (k) {
+    var re = new RegExp('(^|[^a-z0-9\'])(' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![a-z0-9])'), m = re.exec(low);
+    if (m) { var a = m.index + m[1].length; hits.push({ a: a, c: en.slice(a, a + k.length) }); }
+  });
+  return hits;
+}
+function autoMk(en) {
+  var kp = LANGS[TGT].kp; if (!kp) return [];                          // a language without the data: no automatic pattern
+  var frames = (kp.frames || []).map(function (re) { var m = re.exec(en); return m && { a: m.index, c: m[0] }; }).filter(Boolean);
+  return pickChunks(en, libHits(en).concat(phraseHits(en, kp.phrases), frames));
+}
+window.__kpPick = pickChunks; window.__kpData = function () { return (LANGS[TGT].kp || {}).phrases || []; };
 /* [chunk] marks typed in the edit form: at most 2, each 2+ words */
 function parseMk(raw) {
   raw = String(raw || '').trim();
@@ -3174,7 +3219,7 @@ function hlTgt(l) {
   var en = String(l[TGT] || ''); if (!kpOn()) return esc(en);
   // mk: [] = the line has no pattern on purpose; only a line without mk gets the automatic one
   var none = Array.isArray(l.mk) && !l.mk.length;
-  var mk = keepMk(l.mk, en); if (!mk.length && !none && LANGS[TGT].autoMk) mk = autoMk(en);
+  var mk = keepMk(l.mk, en); if (!mk.length && !none) mk = autoMk(en);
   var out = '', at = 0;
   mk.forEach(function (c) { var k = en.indexOf(c, at); if (k < 0) return; out += esc(en.slice(at, k)) + '<span class="kp">' + esc(c) + '</span>'; at = k + c.length; });
   // role="text": the highlighted pieces stay one sentence for Spoken Content (Speech Controller reads the whole line)
@@ -5408,11 +5453,11 @@ function modelOff(kind, note) {
 /* ---- Hızı ölç: how fast the meaning model is on this phone. Made-up sentence pairs only; the report holds the app
    version, the OS and browser version and timings — no sentences, no names. Only the timings of the last 20 real checks
    (milliseconds) are kept on the device, and only while the model is on. ---- */
-var APP_VER = 'mt-v110'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
+var APP_VER = 'mt-v114'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
 // shown as v0.NN while the core tasks are open; when they are done, main is merged and this becomes v1
 var APP_MAJOR = 0;
 function appVer() { return 'v' + APP_MAJOR + '.' + APP_VER.replace(/^mt-v/, ''); }
-var APP_BUILT = '2026-12-23 12:58'; // UTC, when this version was made (dev/tools/release.cjs)
+var APP_BUILT = '2026-12-23 13:47'; // UTC, when this version was made (dev/tools/release.cjs)
 /* Hızı ölç is hidden; opening the app once with #hiz shows it again (kept on this device until Gizle) */
 var SPEED_UI = I18N.store + '__speed_ui';
 function speedOn() { try { return localStorage.getItem(SPEED_UI) === '1'; } catch (e) { return false; } }
