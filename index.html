@@ -967,9 +967,9 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "copyText.kopyalandi": "Kopyalandı.",
     "shareOrCopy.paylasilamadiMetniSecipKopyala": "Paylaşılamadı; metni seçip kopyala.",
     "notesText.mulakatCevaplari": "Mülakat cevapları{v}{v2}",
-    "ttsAuto.buSatiriFenrirSesiyle": "Bu satırı Fenrir sesiyle seslendirmek için Ayarlar → Otomatik seslendirme'yi bir kez aç.",
+    "ttsAuto.buSatiriSesiyle": "Bu satırı {voice} sesiyle seslendirmek için Ayarlar → Otomatik seslendirme'yi bir kez aç.",
     "ttsPanel.otomatikSeslendirme": "Otomatik seslendirme",
-    "ttsPanel.yeniYaDaDuzenlenen": "Yeni ya da düzenlenen {tgt.name} satırları bu cihazda Fenrir sesiyle üretir; sonra internetsiz çalışır.",
+    "ttsPanel.yeniYaDaDuzenlenen": "Yeni ya da düzenlenen {tgt.name} satırları bu cihazda {voice} sesiyle üretir; sonra internetsiz çalışır.",
     "ttsPanel.ilkAcilistaSesModeli": "İlk açılışta ses modeli indirilir (~115 MB, Wi-Fi önerilir).",
     "ttsPanel.modelYukleniyor": "Model yükleniyor… <span class=\"mono\">%{iPct}</span>",
     "ttsPanel.modelYuklenemedi": "Model yüklenemedi: {esc}",
@@ -1007,7 +1007,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "nliPanel.kapaliykenKelimeVeKural": "Kapalıyken kelime ve kural kontrolü yapılır.",
     "renderSettings.ayarlar": "Ayarlar",
     "renderSettings.konusmaHizi": "Konuşma hızı",
-    "renderSettings.060150": "0,60–1,50 arası. Hazır ses dosyalarına (Fenrir, Siri), bu cihazda üretilen seslere ve cihaz sesine birlikte uygulanır; ses perdesi değişmez, \"şimdi sen söyle\" süreleri ve kart sayacının sınırı da hıza göre uzar ya da kısalır (Nasıl çalışır → Süreler). Siri modunda hız iPhone ayarından gelir.",
+    "renderSettings.060150": "0,60–1,50 arası. Hazır ses dosyalarına, bu cihazda üretilen seslere ve cihaz sesine birlikte uygulanır; ses perdesi değişmez, \"şimdi sen söyle\" süreleri ve kart sayacının sınırı da hıza göre uzar ya da kısalır (Nasıl çalışır → Süreler). Siri modunda hız iPhone ayarından gelir.",
     "renderSettings.ingilizce": "{tgt.name}",
     "appPanel.dil": "Dil",
     "appPanel.ogrendiginDil": "Öğrendiğin dil",
@@ -1422,7 +1422,10 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     // nli: the meaning model knows it · kp: fixed phrases and frames for a line with no pattern marked (see autoMk); none = no automatic pattern
     // sample: the voice test's sentence when the set is empty · say: [[pattern, spoken form]] for a voice · hear: word → how
     // dictation writes it (everyday words only; a set's own terms come with the set, see setTerms)
+    // tts: the voice that makes a clip on this device for a line with no shipped one (the engine is TTSCFG); a language
+    // without it has no such option, and its lines with no clip are read by the device voice
     en: { bcp: 'en-US', dir: 'ltr', voice: /^en[-_]US/i, spaces: true, check: 'verify3', nli: true, negEx: 'not, no, never',
+      tts: { voice: 'am_fenrir', name: 'Fenrir' },
       sample: 'This is a short voice test.',
       say: [['go/no-go', 'go, no-go'], ['\\bA/B\\b', 'A B'], ['(\\d)\\s*×\\s*(\\d)', '$1 by $2']],
       hear: {
@@ -1975,8 +1978,10 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     }).then(function () { return caches.delete(libCache); }).catch(function () {});
   }
 
-  /* ---- on-device voice for new/edited English lines (Kokoro in the browser; experimental) ---- */
-  var TTSCFG = { lib: 'tts/kokoro.mjs', model: 'onnx-community/Kokoro-82M-v1.0-ONNX', voice: 'am_fenrir', dtype: 'q8' };
+  /* ---- on-device voice for new/edited lines (Kokoro in the browser; experimental). Only for a target language with a voice
+     in LANGS (tts); for any other, window.__localTTS stays unset and every caller leaves the option out. ---- */
+  var TTSCFG = { lib: 'tts/kokoro.mjs', model: 'onnx-community/Kokoro-82M-v1.0-ONNX', dtype: 'q8' };
+  var TTSV = window.__i18n.langs[TGT].tts;
   var T = { state: get('__tts_on') ? 'idle' : 'off', pct: 0, err: '', tts: null, q: [], busy: false, subs: [], loadP: null };
   function tchg() { T.subs.forEach(function (f) { try { f(); } catch (e) {} }); }
   function loadModel() {
@@ -2013,7 +2018,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
       function next() {
         if (!T.q.length) { T.busy = false; tchg(); return; }
         var text = T.q[0];
-        return tts.generate(window.__i18n.say(text, TGT), { voice: TTSCFG.voice, speed: 1 }).then(function (audio) {
+        return tts.generate(window.__i18n.say(text, TGT), { voice: TTSV.voice, speed: 1 }).then(function (audio) {
           var rec = { text: text, type: 'audio/wav', buf: wav16(audio.audio, audio.sampling_rate) };
           return idbPut('gen', TGT + '|' + text, rec).then(function () { GEN[TGT + '|' + text] = 1; publishAll(); });
         }).catch(function (e) { console.warn('voice generation failed', e); }).then(function () { T.q.shift(); tchg(); return next(); });
@@ -2021,7 +2026,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
       return next();
     }).catch(function () { T.busy = false; T.q = []; tchg(); });
   }
-  window.__localTTS = {
+  if (TTSV) window.__localTTS = {
     info: function () { return { state: T.state, pct: T.pct, err: T.err, busy: T.busy, pending: T.q.length }; },
     enable: function () { return loadModel(); },
     // off: stops and forgets the model in memory (files stay, turning it on again needs no download);
@@ -2123,7 +2128,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   window.__pruneAudio = pruneAudio;
   function autoFill() {
     pruneAudio();
-    if (!get('__tts_on') || !PACK.length || !window.__ttsMissing) return;
+    if (!window.__localTTS || !get('__tts_on') || !PACK.length || !window.__ttsMissing) return;
     var miss = window.__ttsMissing();
     if (miss.length && miss.length <= 40) window.__localTTS.queue(miss);
   }
@@ -5493,13 +5498,13 @@ function missingTgt() {
 }
 function ttsAuto(text) {
   var T = window.__localTTS; if (!LOCAL || !T || !text) return;
-  if (T.info().state === 'off') { toast(tm('ttsAuto.buSatiriFenrirSesiyle')); return; }
+  if (T.info().state === 'off') { toast(tm('ttsAuto.buSatiriSesiyle', { voice: LANGS[TGT].tts.name })); return; }
   T.queue([text]);
 }
 function ttsPanel() {
   var T = window.__localTTS; if (!LOCAL || !T) return '';
   var i = T.info(), miss = missingTgt().length;
-  var h = '<section class="panel set"><div class="ph"><h2>' + tm('ttsPanel.otomatikSeslendirme') + '</h2><span class="mono">deneysel</span></div><p class="hint">' + tm('ttsPanel.yeniYaDaDuzenlenen') + '</p>';
+  var h = '<section class="panel set"><div class="ph"><h2>' + tm('ttsPanel.otomatikSeslendirme') + '</h2><span class="mono">deneysel</span></div><p class="hint">' + tm('ttsPanel.yeniYaDaDuzenlenen', { voice: LANGS[TGT].tts.name }) + '</p>';
   if (i.state === 'off') h += '<p class="hint">' + tm('ttsPanel.ilkAcilistaSesModeli') + '</p><button class="btn" data-act="ttsEnable">' + lab('model') + '</button>';
   else if (i.state === 'loading') h += '<p class="hint">' + tm('ttsPanel.modelYukleniyor', { iPct: i.pct }) + '</p>';
   else if (i.state === 'error') h += '<p class="hint" style="color:var(--bad)">' + tm('ttsPanel.modelYuklenemedi', { esc: esc(i.err) }) + '</p><button class="btn" data-act="ttsEnable">' + lab('retry') + '</button>';
@@ -5513,11 +5518,11 @@ function modelOff(kind, note) {
 /* ---- Hızı ölç: how fast the meaning model is on this phone. Made-up sentence pairs only; the report holds the app
    version, the OS and browser version and timings — no sentences, no names. Only the timings of the last 20 real checks
    (milliseconds) are kept on the device, and only while the model is on. ---- */
-var APP_VER = 'mt-v115'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
+var APP_VER = 'mt-v116'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
 // shown as v0.NN while the core tasks are open; when they are done, main is merged and this becomes v1
 var APP_MAJOR = 0;
 function appVer() { return 'v' + APP_MAJOR + '.' + APP_VER.replace(/^mt-v/, ''); }
-var APP_BUILT = '2026-12-23 16:29'; // UTC, when this version was made (dev/tools/release.cjs)
+var APP_BUILT = '2026-12-23 17:20'; // UTC, when this version was made (dev/tools/release.cjs)
 /* Hızı ölç is hidden; opening the app once with #hiz shows it again (kept on this device until Gizle) */
 var SPEED_UI = I18N.store + '__speed_ui';
 function speedOn() { try { return localStorage.getItem(SPEED_UI) === '1'; } catch (e) { return false; } }

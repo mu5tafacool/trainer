@@ -3,7 +3,8 @@
 // another language comes when it is chosen, and the ones already here stay (switching back downloads nothing). When
 // unused clips are pruned, the set's other languages and the other gender's forms stay; a clip no text uses goes. The
 // travel app keeps its own clip store, so it never touches the interview app's. The locked screen leaves out a card
-// without a clip, and says how many and which. (Made-up clips: MP3 frames with no sound.)
+// without a clip, and says how many and which. Making a clip on the device is offered only for a language with a voice
+// for it. (Made-up clips: MP3 frames with no sound.)
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -130,4 +131,18 @@ test('Dinle: the locked screen leaves out a card without a clip, says how many a
   await expect(box).toHaveCount(0);
   await page.locator('[data-act="trackPlay"]').click();
   expect(Number((await pos.textContent()).split('/')[1])).toBe(locked + 1);
+});
+
+test('the on-device voice is offered only for a target language that has one: none for Spanish, its own for English', async ({ page }) => {
+  await open(page, { lang: 'es' });
+  expect(await page.evaluate(() => !!window.__localTTS)).toBe(false);
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).first().click();
+  await expect(page.locator('#rate-en')).toBeVisible();
+  await expect(page.locator('[data-act="ttsEnable"]')).toHaveCount(0);
+
+  await switchTo(page, 'en');
+  expect(await page.evaluate(() => !!window.__localTTS)).toBe(true);
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).first().click();
+  await expect(page.locator('[data-act="ttsEnable"]')).toHaveCount(1);
+  await expect(page.locator('section.panel', { has: page.locator('[data-act="ttsEnable"]') })).toContainText('İngilizce satırları bu cihazda Fenrir sesiyle');
 });
