@@ -237,7 +237,8 @@ On AirPods, double and triple tap can be set to next/previous track in the iPhon
 |---|---|
 | `index.html` | The whole app: markup, styles, script, the encrypted answer set and the audio pack list |
 | `sw.js` | Service worker for offline use |
-| `audio.bin`, `audio-*.bin` | Encrypted audio packs |
+| `audio.bin`, `audio-*.bin` | Encrypted audio packs, and the travel version's plain voice packs (one per language) |
+| `travel.html`, `travel.webmanifest` | Seyahat Trainer, the travel-phrase version built from `index.html` by `dev/tools/travel.cjs`; its phrases are everyday travel phrases, not encrypted |
 | `tts/` | Browser bundle for optional on-device voicing (kokoro-js with the ONNX Runtime Web WebAssembly files) |
 | `nli/` | Transformers.js and its ONNX Runtime Web WebAssembly files for the optional meaning check (the model itself is fetched once from Hugging Face) |
 | `manifest.webmanifest`, `icon-*.png` | Home-screen install |
@@ -261,7 +262,18 @@ On AirPods, double and triple tap can be set to next/previous track in the iPhon
 
 ## Credits
 
-- [kokoro-js](https://github.com/hexgrad/kokoro) and the Kokoro-82M model (Apache-2.0).
-- [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0) and the MNLI-tuned MobileBERT model [Xenova/mobilebert-uncased-mnli](https://huggingface.co/Xenova/mobilebert-uncased-mnli) (an ONNX export of typeform/mobilebert-uncased-mnli, based on Google's MobileBERT, Apache-2.0; the fine-tuned model card states no license of its own).
-- [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT).
+The app's code, texts and icons are our own. It uses these parts from others:
+
+- [kokoro-js](https://github.com/hexgrad/kokoro) and the [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) model (Apache-2.0; in the browser the ONNX export [onnx-community/Kokoro-82M-v1.0-ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), Apache-2.0): the English clips (*Fenrir*) and the optional on-device voicing.
+- [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) by OpenBMB (Apache-2.0): the clips of the travel version, one narrator per language.
+- The interview version's Turkish clips are made on a Mac with the macOS Siri voice (Apple), for personal study.
+- [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0) and [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) run the models in the browser.
 - Fonts from Google Fonts: Bricolage Grotesque, IBM Plex Sans and IBM Plex Mono (SIL OFL).
+
+### Meaning check model
+
+The optional meaning check uses an MNLI-tuned MobileBERT. It is not stored in this repository: when the check is turned on, the browser downloads it once from Hugging Face.
+
+- Model: [Xenova/mobilebert-uncased-mnli](https://huggingface.co/Xenova/mobilebert-uncased-mnli), an ONNX export of [typeform/mobilebert-uncased-mnli](https://huggingface.co/typeform/mobilebert-uncased-mnli). Neither model card states a license.
+- Base model: [google/mobilebert-uncased](https://huggingface.co/google/mobilebert-uncased) (Apache-2.0). Zhiqing Sun, Hongkun Yu, Xiaodan Song, Renjie Liu, Yiming Yang and Denny Zhou. 2020. [MobileBERT: a Compact Task-Agnostic BERT for Resource-Limited Devices](https://aclanthology.org/2020.acl-main.195/). In *Proceedings of ACL 2020*.
+- Training data: [MultiNLI](https://huggingface.co/datasets/nyu-mll/multi_nli) (mostly OANC text under permissive terms; parts of its fiction genre under CC BY 3.0 and CC BY-SA 3.0). Adina Williams, Nikita Nangia and Samuel Bowman. 2018. [A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference](https://aclanthology.org/N18-1101/). In *Proceedings of NAACL-HLT 2018*.
