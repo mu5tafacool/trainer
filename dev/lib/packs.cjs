@@ -1,24 +1,24 @@
 // Voice packs, one place for the tools and tests: the format, and where each app keeps its list of packs.
 // A pack's plaintext = uint32 BE header length + JSON header {voice, type, items:[{k, text, off, len}]} + clip bytes;
 // k = "<key>.<lang>", text = the exact text the app looks the clip up by ("lang|text").
-// interview: the file is IV(12) + AES-GCM(seed key, plaintext); its list is the audio-meta script in index.html.
+// interview: the file is IV(12) + AES-GCM(seed key, plaintext); its list is data.json's audio, beside the seed.
 // travel: the set is open, so are its packs (the plaintext as it is, list.plain); one pack per language (list entry "lang"),
 //   so a phone downloads only the languages it plays. Its list is dev/travel/audio-meta.json; travel.cjs puts it into travel.html.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const { webcrypto: crypto, createHash } = require('node:crypto');
-const { readSeedMeta, deriveKey } = require('./seed.cjs');
+const { DATA_FILE, dataText, readSeedMeta, deriveKey } = require('./seed.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const META_RE = /<script id="audio-meta" type="application\/json">([\s\S]*?)<\/script>/;
-const INDEX = path.join(ROOT, 'index.html'), TRAVEL_META = path.join(ROOT, 'dev', 'travel', 'audio-meta.json');
+const DATA = path.join(ROOT, DATA_FILE), TRAVEL_META = path.join(ROOT, 'dev', 'travel', 'audio-meta.json');
+const readData = () => JSON.parse(fs.readFileSync(DATA, 'utf8'));
 
 const LISTS = {
   interview: {
     plain: false,
-    read: () => JSON.parse(fs.readFileSync(INDEX, 'utf8').match(META_RE)[1]),
-    write: (meta) => fs.writeFileSync(INDEX, fs.readFileSync(INDEX, 'utf8').replace(META_RE, () => '<script id="audio-meta" type="application/json">' + JSON.stringify(meta) + '</script>')),
+    read: () => readData().audio,
+    write: (meta) => fs.writeFileSync(DATA, dataText(Object.assign(readData(), { audio: meta }))),
   },
   travel: {
     plain: true,
@@ -29,7 +29,7 @@ const LISTS = {
 function list(app) { if (!LISTS[app]) throw new Error('no such app: ' + app); return LISTS[app]; }
 
 // the interview packs' key, from the passphrase (never stored) and the seed's salt
-function seedKey(pass) { return deriveKey(pass, readSeedMeta(fs.readFileSync(INDEX, 'utf8')), ['encrypt', 'decrypt']); }
+function seedKey(pass) { return deriveKey(pass, readSeedMeta(fs.readFileSync(DATA, 'utf8')), ['encrypt', 'decrypt']); }
 
 function itemsOf(pt) {
   const hl = pt.readUInt32BE(0), hdr = JSON.parse(pt.subarray(4, 4 + hl).toString());
@@ -44,7 +44,7 @@ async function seal(plain, key) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   return Buffer.concat([Buffer.from(iv), Buffer.from(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain))]);
 }
-const seedSalt = () => readSeedMeta(fs.readFileSync(INDEX, 'utf8')).s;
+const seedSalt = () => readSeedMeta(fs.readFileSync(DATA, 'utf8')).s;
 const langOf = (k) => k.split('.').pop();
 
 // every shipped pack of the app: its clips by file, the "lang|text" it covers, each clip by key
@@ -103,7 +103,7 @@ async function addPack(app, { items, lang, replace = [], voice, extra = {} }, ke
   return { added, meta };
 }
 
-/* After the seed's passphrase changed (index.html already holds the new seed): every interview pack is opened with the
+/* After the seed's passphrase changed (data.json already holds the new seed): every interview pack is opened with the
    old key and sealed with the new one under its new name, read back, and the list moves to the new files. A phone
    downloads each pack once more with its new key. */
 async function rekeyPacks(oldKey, newKey) {

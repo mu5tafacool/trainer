@@ -9,7 +9,8 @@ const fs = require('node:fs'), path = require('node:path');
 // every pack; a re-voicing pack repeats keys, so the number of distinct clips is lower.)
 const ready = (page, timeout) => page.waitForFunction((v) => { try { return JSON.parse(localStorage.getItem('mt1:__audio') || '{}').v === v && Object.keys(window.__LOCAL_AUDIO || {}).length > 100; } catch (e) { return false; } }, META_V(), { timeout: timeout || 120000 });
 const META_V = () => META.v;
-const META = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8').match(/<script id="audio-meta" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+const DATA = path.join(__dirname, '..', '..', 'data.json'); // only where the set ships (every test here needs it)
+const META = fs.existsSync(DATA) ? JSON.parse(fs.readFileSync(DATA, 'utf8')).audio : { packs: [] };
 
 // What the app plays: English questions, English and Turkish lines, Kalıp examples (EN) and situations (TR) (dev/tools/voices.cjs voices the same set).
 test('every line has shipped clips in both languages', async ({ page }) => {

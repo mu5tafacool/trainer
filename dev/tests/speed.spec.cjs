@@ -10,6 +10,10 @@ const { MODELS, MODELS_ONLINE, requirePass, unlock, routeModels, seedOf, stubWak
 const MODEL = 'Xenova/mobilebert-uncased-mnli';
 const settings = (page) => page.getByRole('button', { name: 'Ayarlar', exact: true }).first().click();
 
+// the version as Settings shows it: v<APP_MAJOR>.<the release number in sw.js>
+const ROOT = path.resolve(__dirname, '..', '..'), read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const VER = 'v' + read('index.html').match(/var APP_MAJOR = (\d+);/)[1] + '\\.' + read('sw.js').match(/const V = 'mt-v(\d+)'/)[1];
+
 const showSpeed = (page) => page.evaluate(() => { location.hash = 'hiz'; });
 
 test('the app version in index.html matches sw.js', () => {
@@ -38,7 +42,7 @@ test('Hızı ölç: off without the model, then a copyable report', async ({ pag
   await expect(rep).toBeVisible({ timeout: 60000 });
   const txt = await rep.inputValue();
   const lines = txt.split('\n');
-  expect(lines[0]).toMatch(/^trainer v0\.\d+ · .+ \(.*\) · model mobilebert-mnli$/);
+  expect(lines[0]).toMatch(new RegExp('^trainer ' + VER + ' · .+ \\(.*\\) · model mobilebert-mnli$'));
   expect(lines[1]).toMatch(/^yükleme: (zaten yüklü|\d+\.\d sn \((önbellekten|ilk indirme)\))   ilk kontrol: \d+\.\d sn$/);
   expect(lines[2]).toMatch(/^9 kontrol: medyan \d+ ms · en yavaş \d+ ms$/);
   expect(lines[3]).toMatch(/^gerçek kullanım(: henüz yok| \(son \d+\): medyan \d+ ms)$/);
@@ -89,8 +93,7 @@ test('Hızı ölç is hidden until the app is opened with #hiz, and Gizle hides 
 test('Settings ends with the version, its UTC time and the answer-set version', async ({ page }) => {
   requirePass(test);
   await page.route('**/audio*.bin', (r) => r.abort());
-  const root = path.resolve(__dirname, '..', '..');
-  const v = 'v0\\.' + fs.readFileSync(path.join(root, 'sw.js'), 'utf8').match(/const V = 'mt-v(\d+)'/)[1]; // shown as v0.NN
+  const v = VER;
   const { meta } = await seedOf();
   await unlock(page);
   await settings(page);

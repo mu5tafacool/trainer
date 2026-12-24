@@ -1,7 +1,9 @@
 'use strict';
 // Pressed state: a control shows the touch at once (tint + slight shrink; tint only when motion is reduced). No passphrase:
-// the gate's own button is enough for the real press, the style sheet for the rest.
+// the gate's own button (over a made-up set, so it is there with or without the real one) is enough for the real press,
+// the style sheet for the rest.
 const { test, expect } = require('@playwright/test');
+const { DATA_FILE, freshSeed } = require('../lib/seed.cjs');
 
 const PRESS = ['.btn', '.chipbtn', '.seg button', '.mark', '.stage', '.arow', '.grps button', '.tchip', 'nav.tabs button', '.link', '.anshead'];
 
@@ -15,7 +17,10 @@ test('every kind of control has a pressed style, and iOS gets the touchstart it 
 });
 
 test('a real press: the button shrinks and darkens while held, and comes back when let go; reduced motion keeps only the tint', async ({ page }) => {
-  await page.goto(process.env.TRAINER_PAGE || 'index.html');
+  test.skip(!!process.env.TRAINER_PAGE, 'the passphrase screen is the interview app\'s');
+  const body = await freshSeed('made up words', { v: 'v1', order: ['v1'], hist: {}, answers: {} }, 'v1');
+  await page.route('**/' + DATA_FILE, (r) => r.fulfill({ status: 200, contentType: 'application/json', body }));
+  await page.goto('index.html');
   const b = page.locator('#gate-form button[type=submit]');
   await expect(b).toBeVisible();
   const look = () => b.evaluate((e) => { const c = getComputedStyle(e); return { t: c.transform, f: c.filter }; });

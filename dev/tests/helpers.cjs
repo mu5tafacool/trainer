@@ -2,13 +2,14 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { expect } = require('@playwright/test');
-const { decryptSeed, answersOf } = require('../lib/seed.cjs');
+const { DATA_FILE, decryptSeed, answersOf } = require('../lib/seed.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const PAGE = process.env.TRAINER_PAGE || 'index.html';
 const PASS = process.env.TRAINER_PASS;
 
-function requirePass(test) { test.skip(!PASS, 'TRAINER_PASS is not set'); }
+// the real set: its passphrase, and its data file (only where the set ships; the code alone has none)
+function requirePass(test) { test.skip(!PASS, 'TRAINER_PASS is not set'); test.skip(!fs.existsSync(path.join(ROOT, DATA_FILE)), DATA_FILE + ' is not here'); }
 
 async function unlock(page) {
   await page.goto(PAGE);
@@ -34,9 +35,8 @@ function writeStore(page, entries) {
   return page.evaluate((e) => { Object.keys(e).forEach((k) => localStorage.setItem('mt1:' + k, JSON.stringify(e[k]))); }, entries);
 }
 
-async function seedOf(file) {
-  const html = fs.readFileSync(path.join(ROOT, file || PAGE), 'utf8');
-  const { meta, data } = await decryptSeed(html, PASS);
+async function seedOf() {
+  const { meta, data } = await decryptSeed(fs.readFileSync(path.join(ROOT, DATA_FILE), 'utf8'), PASS);
   return { meta, data, answers: answersOf(data) };
 }
 
