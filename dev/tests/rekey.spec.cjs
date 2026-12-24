@@ -21,6 +21,12 @@ const mp3 = () => { const u = new Uint8Array(15 + 144 * 3); u.set([0x49, 0x44, 0
 
 test.use({ serviceWorkers: 'block' });
 
+// index.html with a seed from before the rules had names (no p), whatever rule the shipped seed has now
+function legacyHtml() {
+  const html = readFile(path.join(ROOT, 'index.html')), { n, s } = readSeedMeta(html);
+  return html.replace(/<script id="seed" type="application\/json">[\s\S]*?<\/script>/, () => '<script id="seed" type="application/json">' + JSON.stringify({ v: 'v0', n, s, i: '', c: '' }) + '</script>');
+}
+
 // a temporary repo root: index.html and the seed and pack libraries, so the tools write there and nowhere else
 function tempRoot() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rekey-'));
@@ -54,9 +60,8 @@ test('a new passphrase is taken exactly and needs 25 characters; the length is s
 });
 
 test('each seed names its rule: the old one ignores case, spaces and signs; a new key opens only with the passphrase exactly as typed', async ({ page }) => {
-  const html = readFile(path.join(ROOT, 'index.html'));
   // the old rule: a seed without p opens with any case and spacing of the same letters and digits
-  const old = await encryptSeed(html, OLD, SET, 'v1');
+  const old = await encryptSeed(legacyHtml(), OLD, SET, 'v1');
   expect(readSeedMeta(old).p).toBeUndefined();
   await page.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: old }));
   await page.goto('index.html');
@@ -83,7 +88,7 @@ test('each seed names its rule: the old one ignores case, spaces and signs; a ne
 test('after a new passphrase a device asks once, opens only with the new one, keeps its progress and fetches its sounds again under the new key', async ({ page }) => {
   const dir = tempRoot(), got = [];
   // the set as it was: the old passphrase and rule, one voice pack sealed with the old key
-  fs.writeFileSync(path.join(dir, 'index.html'), await encryptSeed(readFile(path.join(ROOT, 'index.html')), OLD, SET, 'v1'));
+  fs.writeFileSync(path.join(dir, 'index.html'), await encryptSeed(legacyHtml(), OLD, SET, 'v1'));
   const packs = require(path.join(dir, 'dev', 'lib', 'packs.cjs'));
   packs.list('interview').write({ v: 'none', packs: [], n: 0 }); // only the made-up pack, none of the shipped ones
   const oldKey = await packs.seedKey(OLD);
