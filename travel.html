@@ -457,8 +457,8 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
 .gate-card { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 24px 22px 22px 36px; position: relative; display: grid; gap: 12px; }
 .gate-card::before { content: ""; position: absolute; inset-inline-start: 20px; top: 0; bottom: 0; width: 1px; background: var(--margin); opacity: .5; }
 .gate-card label { font-size: 12px; color: var(--muted); font-weight: 500; }
-.gate-card input { font: 17px var(--body); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 11px 12px; width: 100%; }
-.gate-card input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gate-card input[type=password] { font: 17px var(--body); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 11px 12px; width: 100%; }
+.gate-card input[type=password]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .gate-err { color: var(--bad); font-size: 14px; }
 /* install drawer (see the "install drawer" script at the end): slides up from the bottom, light/dark from the app's colors */
 .idrawer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateY(110%); transition: transform .32s cubic-bezier(.2, .8, .2, 1); pointer-events: none; touch-action: none; overscroll-behavior: contain; }
@@ -505,6 +505,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
 @media (pointer: coarse) {
   input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select { font-size: 16px !important; }
   html.typing nav.tabs { display: none; } /* the keyboard is up: the tabs would sit on it, over the field (see isField) */
+  .gate { align-items: flex-start; padding-top: calc(env(safe-area-inset-top, 0px) + 10vh); } /* high, clear of the keyboard */
 }
 </style>
 </head>
@@ -528,11 +529,14 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
 <div id="live" class="vh" aria-live="polite" lang="en-US" data-t-lang="tgt"></div>
 
 <div id="gate" class="gate" hidden>
-  <form id="gate-form" class="gate-card" autocomplete="off">
+  <form id="gate-form" class="gate-card">
     <h1>Mülakat Trainer</h1>
     <p class="sub" id="gate-sub" data-t="static.gateFirst">Bu cihazda ilk açılış. Parolayı gir; bir daha sorulmaz.</p>
+    <!-- The phone's password list keeps the passphrase under this fixed name (it saves none without a name) and fills
+         both back after Face ID. Hidden from the eye, Tab and screen readers but still laid out: the list skips display: none. -->
+    <input class="vh" type="text" name="username" autocomplete="username" value="Mülakat Trainer" tabindex="-1" aria-hidden="true">
     <label for="gate-pass" data-t="static.passphrase">Parola</label>
-    <input id="gate-pass" name="password" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <input id="gate-pass" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
     <button class="btn primary wide" type="submit" data-t="gate.ac">Aç</button>
     <button class="link" type="button" id="gate-skip" hidden data-t="static.notNow">Şimdi değil</button>
     <p id="gate-err" class="gate-err" hidden data-t="gate.parolaYanlisTekrarDene">Parola yanlış. Tekrar dene.</p>
@@ -2197,17 +2201,20 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     f.addEventListener('submit', function (e) {
       e.preventDefault(); err.hidden = true; btn.disabled = true; btn.textContent = tm('gate.aciliyor');
       if (!window.crypto || !crypto.subtle) { err.textContent = tm('gate.buTarayiciSifreCozmeyi'); err.hidden = false; btn.disabled = false; btn.textContent = tm('gate.ac'); return; }
-      var rawKey;
+      var rawKey, done = '';
+      /* The phone offers to save the passphrase when the sent form leaves the page, but only from a task the submit
+         started: a timer started here counts, the decryption's callback does not. So this timer takes the screen away. */
+      (function leave() { if (done === 'open') g.remove(); else if (!done) setTimeout(leave, 100); })();
       deriveRaw(inp.value).then(function (raw) { rawKey = raw; return aesKey(raw); }).then(function (key) {
         return decryptAnswers(key).then(function (data) {
           put('__key', { s: SEED.s, k: b64e(rawKey) });
           var s1 = get('__seed');
           if (!s1 || s1.v !== SEED.v) applySeed(data);
           try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e2) {}
-          g.hidden = true;
+          done = 'open';
           return installAudio(key).catch(function (e3) { console.warn('audio pack failed', e3); });
         });
-      }).catch(function () { err.textContent = tm('gate.parolaYanlisTekrarDene'); err.hidden = false; inp.select(); })
+      }).catch(function () { done = 'wrong'; err.textContent = tm('gate.parolaYanlisTekrarDene'); err.hidden = false; inp.select(); })
         .then(function () { btn.disabled = false; btn.textContent = tm('gate.ac'); });
     });
     if (!seeded) { show('first'); return; }
