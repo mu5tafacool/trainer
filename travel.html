@@ -1703,8 +1703,11 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
   window.__setClips = SEED.plain ? function () { return CLIPS || (CLIPS = setClips(SEED.plain, SRC, window.__i18n.app.tgts)); } : null;
   var AUDIO = JSON.parse(document.getElementById('audio-meta').textContent);
   function aesKey(raw) { return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']); }
+  /* how the seed turns the passphrase into key material, named by its p (the same table as dev/lib/seed.cjs):
+     1 (no p): only letters and digits count, case ignored; 2: exactly as typed */
+  var PASS_RULES = { 1: function (p) { return String(p).toLowerCase().replace(/[^0-9a-z]/g, ''); }, 2: function (p) { return String(p).normalize('NFC'); } };
   function deriveRaw(pass) {
-    var norm = String(pass).toLowerCase().replace(/[^0-9a-z]/g, '');
+    var norm = PASS_RULES[SEED.p || 1](pass);
     return crypto.subtle.importKey('raw', new TextEncoder().encode(norm), 'PBKDF2', false, ['deriveBits']).then(function (base) {
       return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64d(SEED.s), iterations: SEED.n, hash: 'SHA-256' }, base, 256);
     });
