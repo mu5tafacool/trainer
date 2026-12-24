@@ -25,7 +25,7 @@ const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const { decryptSeed, answersOf } = require(path.join(ROOT, 'dev', 'lib', 'seed.cjs'));
+const { DATA_FILE, decryptSeed, answersOf } = require(path.join(ROOT, 'dev', 'lib', 'seed.cjs'));
 const { list, seedKey, readPacks, addPack, langOf } = require(path.join(ROOT, 'dev', 'lib', 'packs.cjs'));
 const { setClipsOf } = require(path.join(ROOT, 'dev', 'lib', 'appfn.cjs'));
 
@@ -219,7 +219,7 @@ async function pruneUnused(ctx, data) {
   const dry = process.argv.includes('--dry'), prune = process.argv.includes('--prune');
   const only = arg('--langs').split(',').filter(Boolean), redo = arg('--redo');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const data = plain ? JSON.parse(fs.readFileSync(path.join(ROOT, 'dev', 'travel', 'set.json'), 'utf8')) : (await decryptSeed(html, pass)).data;
+  const data = plain ? JSON.parse(fs.readFileSync(path.join(ROOT, 'dev', 'travel', 'set.json'), 'utf8')) : (await decryptSeed(fs.readFileSync(path.join(ROOT, DATA_FILE), 'utf8'), pass)).data;
   const key = plain ? null : await seedKey(pass);
   const packs = await readPacks(APP, key), ctx = { html, key, packs };
   if (redo && !packs.byPack[redo]) throw new Error(redo + ' is not a shipped pack');

@@ -3,13 +3,13 @@
 // ignored; a new key takes the passphrase exactly as typed (Unicode NFC) and at least 25 characters. A device unlocked
 // under the old passphrase asks once for the new one, keeps its progress and fetches its voice packs again, sealed with
 // the new key under new names. Runs the real seed and pack libraries on a made-up set with made-up passphrases (in a
-// temporary copy of the repo's root files); no TRAINER_PASS needed. (Made-up clips: MP3 frames with no sound.)
+// temporary copy of the repo's data file and libraries); no TRAINER_PASS needed. (Made-up clips: MP3 frames with no sound.)
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { ROOT, dumpStore, writeStore } = require('./helpers.cjs');
-const { encryptSeed, rekeySeed, nextVersion, passProblem, readSeedMeta, readFile } = require('../lib/seed.cjs');
+const { DATA_FILE, freshSeed, rekeySeed, nextVersion, passProblem, readSeedMeta, readFile } = require('../lib/seed.cjs');
 
 const OLD = 'made up words';
 const NEW = 'Uydurma Şifre: mavi kapı, 2026 yazı!'; // capitals, Turkish letters, spaces and signs all count now
@@ -21,22 +21,20 @@ const mp3 = () => { const u = new Uint8Array(15 + 144 * 3); u.set([0x49, 0x44, 0
 
 test.use({ serviceWorkers: 'block' });
 
-// index.html with a seed from before the rules had names (no p), whatever rule the shipped seed has now
-function legacyHtml() {
-  const html = readFile(path.join(ROOT, 'index.html')), { n, s } = readSeedMeta(html);
-  return html.replace(/<script id="seed" type="application\/json">[\s\S]*?<\/script>/, () => '<script id="seed" type="application/json">' + JSON.stringify({ v: 'v0', n, s, i: '', c: '' }) + '</script>');
-}
+// the set as a data file from before the rules had names (no p)
+const legacy = () => freshSeed(OLD, SET, 'v1', { p: 1 });
+const serveData = (page, body) => page.route('**/' + DATA_FILE, (r) => r.fulfill({ status: 200, contentType: 'application/json', body }));
 
-// a temporary repo root: index.html and the seed and pack libraries, so the tools write there and nowhere else
+// a temporary repo root: the data file and the seed and pack libraries, so the tools write there and nowhere else
 function tempRoot() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rekey-'));
   fs.mkdirSync(path.join(dir, 'dev', 'lib'), { recursive: true });
   ['seed.cjs', 'packs.cjs'].forEach((f) => fs.copyFileSync(path.join(ROOT, 'dev', 'lib', f), path.join(dir, 'dev', 'lib', f)));
   return dir;
 }
-// serves index.html and the voice packs from dir as they are when asked; records which pack files were fetched
+// serves the data file and the voice packs from dir as they are when asked; records which pack files were fetched
 async function serve(page, dir, got) {
-  await page.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: readFile(path.join(dir, 'index.html')) }));
+  await page.route('**/' + DATA_FILE, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: readFile(path.join(dir, DATA_FILE)) }));
   await page.route('**/audio-*.bin', (r) => {
     const f = path.join(dir, path.basename(new URL(r.request().url()).pathname));
     if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
@@ -61,9 +59,9 @@ test('a new passphrase is taken exactly and needs 25 characters; the length is s
 
 test('each seed names its rule: the old one ignores case, spaces and signs; a new key opens only with the passphrase exactly as typed', async ({ page }) => {
   // the old rule: a seed without p opens with any case and spacing of the same letters and digits
-  const old = await encryptSeed(legacyHtml(), OLD, SET, 'v1');
+  const old = await legacy();
   expect(readSeedMeta(old).p).toBeUndefined();
-  await page.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: old }));
+  await serveData(page, old);
   await page.goto('index.html');
   await tryPass(page, 'MADE-UP  Words');
   await expect(page.locator('#gate')).toHaveCount(0, { timeout: 30000 });
@@ -73,7 +71,7 @@ test('each seed names its rule: the old one ignores case, spaces and signs; a ne
   expect(readSeedMeta(fresh)).toMatchObject({ v: 'v2', p: 2, n: readSeedMeta(old).n });
   expect(readSeedMeta(fresh).s).not.toBe(readSeedMeta(old).s);
   const ctx = await page.context().browser().newContext({ serviceWorkers: 'block' }), p2 = await ctx.newPage();
-  await p2.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: fresh }));
+  await serveData(p2, fresh);
   await p2.goto(new URL('index.html', page.url()).href);
   for (const wrong of [NEW.toLowerCase(), NEW.replace(/[^0-9a-zA-Z]/g, ''), NEW + ' ']) {
     await tryPass(p2, wrong);
@@ -88,9 +86,8 @@ test('each seed names its rule: the old one ignores case, spaces and signs; a ne
 test('after a new passphrase a device asks once, opens only with the new one, keeps its progress and fetches its sounds again under the new key', async ({ page }) => {
   const dir = tempRoot(), got = [];
   // the set as it was: the old passphrase and rule, one voice pack sealed with the old key
-  fs.writeFileSync(path.join(dir, 'index.html'), await encryptSeed(legacyHtml(), OLD, SET, 'v1'));
+  fs.writeFileSync(path.join(dir, DATA_FILE), await legacy()); // no packs yet
   const packs = require(path.join(dir, 'dev', 'lib', 'packs.cjs'));
-  packs.list('interview').write({ v: 'none', packs: [], n: 0 }); // only the made-up pack, none of the shipped ones
   const oldKey = await packs.seedKey(OLD);
   const { added: first } = await packs.addPack('interview', { items: [Object.assign({ buf: mp3() }, CLIP)], voice: 'test' }, oldKey);
 
@@ -105,10 +102,10 @@ test('after a new passphrase a device asks once, opens only with the new one, ke
   await writeStore(page, { 'data/users/local/srs_demo': progress });
 
   // the new passphrase: the same answers as v2 under a new salt, the pack sealed again under a new name
-  const html = readFile(path.join(dir, 'index.html'));
-  fs.writeFileSync(path.join(dir, 'index.html'), await rekeySeed(html, NEW, nextVersion(SET), 'v2'));
+  const file = path.join(dir, DATA_FILE);
+  fs.writeFileSync(file, await rekeySeed(readFile(file), NEW, nextVersion(SET), 'v2'));
   const meta = await packs.rekeyPacks(oldKey, await packs.seedKey(NEW));
-  const next = meta.packs[0], salt = readSeedMeta(readFile(path.join(dir, 'index.html'))).s;
+  const next = meta.packs[0], salt = readSeedMeta(readFile(file)).s;
   expect(next.file).not.toBe(first.file);
   expect(fs.existsSync(path.join(dir, first.file))).toBe(false);
 

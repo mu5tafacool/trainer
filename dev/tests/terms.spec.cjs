@@ -3,7 +3,7 @@
 // Runs on a made-up set encrypted with a made-up passphrase; no TRAINER_PASS needed.
 const { test, expect } = require('@playwright/test');
 const { ROOT, dumpStore } = require('./helpers.cjs');
-const { encryptSeed, readFile } = require('../lib/seed.cjs');
+const { encryptSeed, freshSeed, readFile } = require('../lib/seed.cjs');
 const PASS = 'made up words';
 const HTML = readFile(ROOT + '/index.html');
 const line = (id, en, tr) => ({ id, en, tr, tier: 'ezber', mk: ['garden gate'] });
@@ -13,10 +13,12 @@ const set = (v, order, extra) => ({ v, order, hist: order.length > 1 ? { v1: ['d
 const TERMS = { hear: { Melu: ['meloo'] }, say: [['Melu', 'may loo']], plan: 'https://example.com/plan' };
 const OLD = set('v1', ['v1']), NEW = set('v2', ['v1', 'v2'], { terms: TERMS });
 
-// Serves index.html with the given set; a second call is the app's next release on the same device.
+// Serves the given set as the app's data file; a second call is the app's next release on the same device (same salt).
+let BASE;
 async function serve(page, data) {
-  const body = await encryptSeed(HTML, PASS, data, data.v);
-  await page.unroute('**/index.html'); await page.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body }));
+  BASE = BASE || await freshSeed(PASS, OLD, OLD.v);
+  const body = await encryptSeed(BASE, PASS, data, data.v);
+  await page.unroute('**/data.json'); await page.route('**/data.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body }));
 }
 async function open(page) {
   await page.goto('index.html');

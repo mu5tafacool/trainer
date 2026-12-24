@@ -2,18 +2,17 @@
 // The passphrase screen works with the phone's password list: the phone can save the passphrase and fill it back
 // after Face ID. Runs on a made-up set encrypted with a made-up passphrase; no TRAINER_PASS needed.
 const { test, expect } = require('@playwright/test');
-const { ROOT, dumpStore } = require('./helpers.cjs');
-const { encryptSeed, readFile } = require('../lib/seed.cjs');
+const { dumpStore } = require('./helpers.cjs');
+const { freshSeed } = require('../lib/seed.cjs');
 const PASS = 'made up words';
-const HTML = readFile(ROOT + '/index.html');
 const SET = { v: 'v1', order: ['v1'], hist: {}, kalip: [],
   answers: { demo: { q: 'How is the garden?', qtr: 'Bahçe nasıl?', code: 'S1', order: 1, day: 1,
     lines: [{ id: 'demo-01', en: 'The garden gate is blue.', tr: 'Bahçe kapısı mavi.', tier: 'ezber', mk: ['garden gate'] }] } } };
 
 test.use({ serviceWorkers: 'block' });
 test.beforeEach(async ({ page }) => {
-  const body = await encryptSeed(HTML, PASS, SET, SET.v);
-  await page.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body }));
+  const body = await freshSeed(PASS, SET, SET.v);
+  await page.route('**/data.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body }));
   await page.goto('index.html');
   await expect(page.locator('#gate')).toBeVisible();
 });
