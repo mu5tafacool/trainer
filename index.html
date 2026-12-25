@@ -3081,10 +3081,12 @@ function dictCheck3(l, said, sig) { return LANGS[TGT].check === 'verify3' ? chec
    set's short synonym list (CHECK_SYN[lang] = [[canonical, other, …], …], phrases allowed; filled by the sentence set, d26).
    Number words become digits (trois = 3, treinta y uno = 31, quatre-vingt-dix = 90, 1 500 = 1500); "a / one" words stay words
    but equal 1. A number or negation that differs makes the suggestion Tekrar, like the English rules. */
-var CHECK_SYN = {}, synCache = {};
+var CHECK_SYN = {}, synCache = {}, synTerms = null;
+/* groups for one language: the code's list plus, for the target language, the set's own (data.terms.syn, same shape) */
 function synGroups(lang) {
+  var T = I18N.terms(); if (T !== synTerms) { synTerms = T; synCache = {}; }
   if (synCache[lang]) return synCache[lang];
-  return (synCache[lang] = (CHECK_SYN[lang] || []).map(function (g) { return g.map(function (p) { return I18N.tokens(p, lang); }).filter(function (t) { return t.length; }); }).filter(function (g) { return g.length > 1; }));
+  return (synCache[lang] = (CHECK_SYN[lang] || []).concat(lang === TGT ? T.syn || [] : []).map(function (g) { return g.map(function (p) { return I18N.tokens(p, lang); }).filter(function (t) { return t.length; }); }).filter(function (g) { return g.length > 1; }));
 }
 function synApply(t, lang) {
   synGroups(lang).forEach(function (g) {
@@ -3150,9 +3152,15 @@ function checkAny(l, said, lang) {
   return { v: 3, tier: tier, grade: grade, score: Math.round(100 * acc), cov: Math.round(100 * acc), mkMiss: mkMiss, mkAs: [], miss: miss, extra: extra, moved: [], issues: issues, nli: false, con: 0, entF: 1, entB: 1, text: said };
 }
 function dictRef(text) { var lex = dictLex(), names = dictNameSet(); return dictPrep[text] || (dictPrep[text] = verify3.prepareRef(text, lex, names)); }
+/* what was said, with a synonym group's other forms read as its first form (the form the set's lines use); unchanged if none */
+function synSaid(said, lang) {
+  if (!synGroups(lang).length) return said;
+  var t = I18N.tokens(said, lang), s = synApply(t, lang);
+  return s.join(' ') === t.join(' ') ? said : s.join(' ');
+}
 function checkEn(l, said, sig) {
-  var line = { [TGT]: l[TGT], tier: l.tier === 'ezber' ? 'ezber' : 'anlam', mk: l.mk || [] };
-  line._prep = dictRef(l[TGT]);
+  var line = { [TGT]: l[TGT], tier: l.tier === 'ezber' ? 'ezber' : 'anlam', mk: l.mk || [] }, text = said;
+  line._prep = dictRef(l[TGT]); said = synSaid(said, TGT);
   var r = verify3.check(line, said, dictLex(), sig ? { nli: sig } : null, { sim: false });
   var miss = [], extra = [];
   var moved = [];
@@ -3164,7 +3172,7 @@ function checkEn(l, said, sig) {
   // a pattern word said in a form so close that the score takes it (a letter more or less): shown as that form, not as missing
   var said1 = verify3.baseTokens(said).filter(function (w) { return !line._prep.vocab[w]; }), mkAs = [];
   r.mkMiss.forEach(function (m) { if (miss.indexOf(m) < 0) for (var k = 0; k < said1.length; k++) if (verify3.alike(m, said1[k])) { mkAs.push([m, said1[k]]); break; } });
-  return { v: 3, tier: line.tier, grade: r.grade, score: Math.round(100 * r.acc), cov: Math.round(100 * r.cov), mkMiss: r.mkMiss, mkAs: mkAs, miss: miss, extra: extra, moved: moved, issues: r.issues, nli: !!sig, con: r.con, entF: r.entF, entB: r.entB, text: said };
+  return { v: 3, tier: line.tier, grade: r.grade, score: Math.round(100 * r.acc), cov: Math.round(100 * r.cov), mkMiss: r.mkMiss, mkAs: mkAs, miss: miss, extra: extra, moved: moved, issues: r.issues, nli: !!sig, con: r.con, entF: r.entF, entB: r.entB, text: text };
 }
 function dictNli(s, l, txt) {
   var M = window.__nli; if (!LANGS[TGT].nli || !M || !String(txt).trim() || M.info().state === 'off') return;

@@ -120,3 +120,20 @@ test('the warnings draw like the English ones and fit at 320 px; English keeps i
   expect(r.over).toBe(0);
   expect([r.en, r.es, r.fr]).toEqual(['verify3', '', '']);
 });
+
+test("the set's own synonyms (terms.syn) count in the English check too; the line's form is the group's first", async ({ page }) => {
+  const r = await run(page, () => {
+    const check = window.__dict.check, I = window.__i18n;
+    const l = (tier) => ({ en: 'We painted the blue fence from the very start.', tier, mk: ['We painted the'] });
+    const said = 'we painted the blue fence from square one';
+    const off = [check(l('anlam'), said), check(l('ezber'), said)];
+    I.setTerms({ syn: [['from the very start', 'from square one']] });
+    const on = [check(l('anlam'), said), check(l('ezber'), said), check(l('anlam'), 'we painted the red fence from square one')];
+    I.setTerms({});
+    return { off, on, again: check(l('ezber'), said) };
+  });
+  for (const d of r.on.slice(0, 2)) { expect(d.cov, d.tier).toBe(100); expect(d.grade, d.tier).toBe(2); expect(d.text).toBe('we painted the blue fence from square one'); }
+  expect(r.on[2].cov).toBeLessThan(100); // the swap covers the phrase only, not other words
+  for (const d of r.off) expect(d.cov, d.tier).toBeLessThan(100);
+  expect(r.again.cov).toBeLessThan(100); // terms changed: the old groups are gone
+});
