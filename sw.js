@@ -1,4 +1,4 @@
-const V = 'mt-v120';
+const V = 'mt-v121';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './travel.html', './travel.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 // data.json (the interview set) only where a set ships: kept with the shell when there, no failed install when not
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL).then(() => c.add('./data.json').catch(() => {}))).then(() => self.skipWaiting())); });

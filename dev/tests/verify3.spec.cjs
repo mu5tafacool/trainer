@@ -168,6 +168,16 @@ test.describe('grades without models', () => {
     expect(s.mkMiss).toEqual(['craft']);
     expect(s.grade).toBe(2);
   });
+  test('a said word counts for one place only: the exact form first, so the missing word is the one not said', () => {
+    const an = { en: 'If the patch takes time, we wait until it is patched.', tier: 'anlam', mk: ['If the patch takes time', 'until it is patched'] };
+    const r = v3.check(an, 'the bird takes time we wait until it is patched', LEX, null);
+    expect(r.bag.miss).toEqual(['patch']); // not 'patched': that one was said
+    expect(r.mkMiss).toEqual(['patch']); // the later 'patched' does not cover the first chunk's 'patch'
+    const ok = v3.check(an, 'if the patch takes time we wait until it is patched', LEX, null);
+    expect(ok.bag.miss).toEqual([]); expect(ok.mkMiss).toEqual([]);
+    const ez = v3.check({ ...an, tier: 'ezber' }, 'the bird takes time we wait until it is patched', LEX, null);
+    expect(ez.mkMiss).toEqual(['if', 'patch']); // ezber: unchanged, every chunk word must be said
+  });
   test('meaning: model unsure both ways, no contradiction, some terms said → Zor; few terms or a contradiction → Tekrar', () => {
     const unsure = (con) => ({ fwd: { ent: 0.5, neu: 0.5 - con, con }, back: { ent: 0.05, neu: 0.9, con: 0.05 } });
     const line = { en: 'Our gardener waters the tomatoes early and trims the hedges every week.', tier: 'anlam' };
