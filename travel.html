@@ -2906,16 +2906,18 @@ function dictFocus() { var t = document.getElementById('dict'); if (t) { try { t
   var ARTICLE = { a: 1, an: 1, the: 1 };
   // true when reference word k is inside one of the pattern chunks (each chunk located in order in the reference);
   // a chunk that cannot be located counts as covering everything, so the slip is not forgiven
-  function inChunk(ref, mk, k) {
-    var from = 0, hit = false;
-    (mk || []).forEach(function (m) {
-      if (hit) return;
+  // where each pattern chunk sits in the reference: [start, length], chunks located in order; start -1 when not found
+  function chunkSpans(ref, mk) {
+    var from = 0;
+    return (mk || []).map(function (m) {
       var c = baseTokens(m), at = -1;
       for (var i = from; i + c.length <= ref.length && at < 0; i++) if (phraseAt(ref, i, c)) at = i;
-      if (at < 0 || (k >= at && k < at + c.length)) { hit = true; return; }
-      from = at + c.length;
+      if (at >= 0) from = at + c.length;
+      return [at, c.length, c];
     });
-    return hit;
+  }
+  function inChunk(ref, mk, k) {
+    return chunkSpans(ref, mk).some(function (s) { return s[0] < 0 || (k >= s[0] && k < s[0] + s[1]); });
   }
   function count(toks, set) { var c = 0; toks.forEach(function (w) { if (set[w]) c++; }); return c; }
   function nums(toks) { return toks.filter(isNum); }
@@ -2966,15 +2968,19 @@ function dictFocus() { var t = document.getElementById('dict'); if (t) { try { t
   // Order-free word lists for meaning cards: content words of the reference not said, and said content words not in the reference.
   // Each said word matches at most one reference word, so a reordered word is never listed as both missing and extra.
   function bagDiff(ref, hyp) {
-    var left = hyp.filter(function (w) { return !FUNC[w]; }), miss = [];
-    ref.forEach(function (w) {
-      if (FUNC[w]) return;
-      var k = left.indexOf(w); if (k < 0) for (var i = 0; i < left.length && k < 0; i++) if (stemEq(w, left[i])) k = i;
-      // a negation said another way counts ("commits nothing" ~ "did not commit", "never" ~ "not")
-      if (k < 0 && NEG[w]) for (var j = 0; j < left.length && k < 0; j++) if (NEG[left[j]] && left[j] !== 'without') k = j;
-      if (k >= 0) left.splice(k, 1); else miss.push(w);
+    var left = hyp.filter(function (w) { return !FUNC[w]; }), got = ref.map(function (w) { return !!FUNC[w]; });
+    // the same form first, then another form of the word, then a negation said another way ("commits nothing" ~
+    // "did not commit", "never" ~ "not"): a said "fixed" is taken by the line's "fixed", not by an earlier "fix"
+    var passes = [function (w, h) { return w === h; }, stemEq, function (w, h) { return NEG[w] && NEG[h] && h !== 'without'; }];
+    passes.forEach(function (eq) {
+      ref.forEach(function (w, i) {
+        if (got[i]) return;
+        for (var k = 0; k < left.length; k++) if (eq(w, left[k])) { left.splice(k, 1); got[i] = true; return; }
+      });
     });
-    return { miss: miss, extra: left };
+    var missAt = [];
+    got.forEach(function (g, i) { if (!g) missAt.push(i); });
+    return { miss: missAt.map(function (i) { return ref[i]; }), extra: left, missAt: missAt };
   }
 
   /* Combines everything into a suggested grade (2 İyi, 1 Zor, 0 Tekrar).
@@ -2988,13 +2994,15 @@ function dictFocus() { var t = document.getElementById('dict'); if (t) { try { t
     var issues = hardChecks(R, hyp), hard = issues.some(function (x) { return x.hard; });
     // pattern chunks (line.mk, the phrases the card highlights): words of them that were not said. Ezber needs them all
     // for İyi; on anlam cards they are only shown (requiring them there marked many right paraphrases down).
-    var mkMiss = [];
-    (line.mk || []).forEach(function (m) {
-      baseTokens(m).forEach(function (w) {
-        if (line.tier === 'ezber' ? hyp.indexOf(w) < 0 : (!FUNC[w] && !hyp.some(function (h) { return stemEq(w, h); }))) if (mkMiss.indexOf(w) < 0) mkMiss.push(w);
+    // On anlam cards a chunk word is missing when the word-list match left that very place unsaid.
+    var bd = bagDiff(R.tokens, hyp), bag = { miss: bd.miss, extra: bd.extra }, mkMiss = [];
+    chunkSpans(R.tokens, line.mk).forEach(function (sp) {
+      sp[2].forEach(function (w, j) {
+        var miss = line.tier === 'ezber' ? hyp.indexOf(w) < 0 : !FUNC[w] && (sp[0] >= 0 ? bd.missAt.indexOf(sp[0] + j) >= 0 : !hyp.some(function (h) { return stemEq(w, h); }));
+        if (miss && mkMiss.indexOf(w) < 0) mkMiss.push(w);
       });
     });
-    var bag = bagDiff(R.tokens, hyp), nC = R.tokens.filter(function (w) { return !FUNC[w]; }).length, cov = nC ? 1 - bag.miss.length / nC : 1;
+    var nC = R.tokens.filter(function (w) { return !FUNC[w]; }).length, cov = nC ? 1 - bag.miss.length / nC : 1;
     var con = 0, entF = null, entB = null;
     // Contradiction is read only as "reference ⇒ said": the reverse direction raised false alarms on reordered answers.
     if (sig && sig.nli) { con = sig.nli.fwd.con; entF = sig.nli.fwd.ent; entB = sig.nli.back.ent; }
