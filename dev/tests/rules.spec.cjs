@@ -129,9 +129,12 @@ test("the set's own synonyms (terms.syn) count in the English check too; the lin
     const off = [check(l('anlam'), said), check(l('ezber'), said)];
     I.setTerms({ syn: [['from the very start', 'from square one']] });
     const on = [check(l('anlam'), said), check(l('ezber'), said), check(l('anlam'), 'we painted the red fence from square one')];
+    // the rest of what was said keeps its form: a short form like "I'd" is not broken by the swap
+    const short = check({ en: "We painted the blue fence from the very start, and I'd paint it again.", tier: 'ezber', mk: [] }, "we painted the blue fence from square one and I'd paint it again");
     I.setTerms({});
-    return { off, on, again: check(l('ezber'), said) };
+    return { off, on, short, again: check(l('ezber'), said) };
   });
+  expect(r.short.score).toBe(100); expect(r.short.miss).toEqual([]);
   for (const d of r.on.slice(0, 2)) { expect(d.cov, d.tier).toBe(100); expect(d.grade, d.tier).toBe(2); expect(d.text).toBe('we painted the blue fence from square one'); }
   expect(r.on[2].cov).toBeLessThan(100); // the swap covers the phrase only, not other words
   for (const d of r.off) expect(d.cov, d.tier).toBeLessThan(100);
