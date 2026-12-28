@@ -35,5 +35,5 @@ This repository is public and GitHub Pages serves `main`. This page says what mu
 
 1. Don't add more commits that mention it. Tell the owner.
 2. Remove it from the branch. If it was pushed, rewrite the history (or recreate the repo, as was done once) and force-push only with the owner's OK; a merged leak on `main` is public at once, so treat it as seen.
-3. If the passphrase leaked: pick a new one, re-encrypt the seed and the packs with a new key, and publish.
+3. If the passphrase leaked: pick a new one, re-encrypt the seed and the packs with a new key, and publish. This protects only what comes after: everything encrypted with the old passphrase counts as seen. Old encrypted files are also removed from the history (only with the owner's OK), but copies taken before cannot be called back.
 4. Add the leaked words to the private leak-scan list so the same thing is caught next time.
