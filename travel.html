@@ -3376,7 +3376,18 @@ function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floo
 function ago(d) { var n = diffDays(d, today()); return n <= 0 ? tm('ago.bugun') : n === 1 ? tm('ago.dun') : tm('ago.gunOnce', { n: n }); }
 function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }); var m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 var toastT = null;
-function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 2600); }
+/* a phone keyboard covers the bottom of the page but not its layout: the toast sits just above what is still visible
+   (visualViewport), else at its usual place over the tabs */
+function toastPlace() {
+  var t = document.getElementById('toast'), vv = window.visualViewport;
+  var kb = vv && !t.hidden ? window.innerHeight - vv.height - vv.offsetTop : 0;
+  // measured from the visible part's top (offsetTop is in layout coordinates, like a fixed top), not from innerHeight,
+  // which on iPhone Safari does not end where the keyboard begins
+  if (kb > 80) { t.style.top = Math.max(8, vv.offsetTop + vv.height - t.offsetHeight - 12) + 'px'; t.style.bottom = 'auto'; }
+  else { t.style.top = ''; t.style.bottom = ''; }
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', toastPlace); visualViewport.addEventListener('scroll', toastPlace); }
+function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.hidden = false; toastPlace(); setTimeout(toastPlace, 350); clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 2600); }
 
 /* ---------- state ---------- */
 var S = { db: null, uid: null, sample: null, answers: [], dbState: 'loading', tab: 'today', sess: null,
@@ -5605,11 +5616,11 @@ function modelOff(kind, note) {
 /* ---- Hızı ölç: how fast the meaning model is on this phone. Made-up sentence pairs only; the report holds the app
    version, the OS and browser version and timings — no sentences, no names. Only the timings of the last 20 real checks
    (milliseconds) are kept on the device, and only while the model is on. ---- */
-var APP_VER = 'mt-v124'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
+var APP_VER = 'mt-v125'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
 // shown as v0.NN while the core tasks are open; when they are done, main is merged and this becomes v1
 var APP_MAJOR = 1;
 function appVer() { return 'v' + APP_MAJOR + '.' + APP_VER.replace(/^mt-v/, ''); }
-var APP_BUILT = '2026-12-28 11:23'; // UTC, when this version was made (dev/tools/release.cjs)
+var APP_BUILT = '2026-12-29 20:48'; // UTC, when this version was made (dev/tools/release.cjs)
 /* Hızı ölç is hidden; opening the app once with #hiz shows it again (kept on this device until Gizle) */
 var SPEED_UI = I18N.store + '__speed_ui';
 function speedOn() { try { return localStorage.getItem(SPEED_UI) === '1'; } catch (e) { return false; } }
