@@ -124,7 +124,7 @@ test('Kontrol: Pekiştir only for Zor/Tekrar; the first result and buttons stay 
   await expect(page.locator('.btn.sugg')).toHaveCount(0);
 });
 
-test('Tekrar: Pekiştir next to EN dinle when Zor; 🎤 inside shows a percentage only; the suggestion stays', async ({ page }) => {
+test('Tekrar: Pekiştir next to EN dinle when Zor; 🎤 inside shows a result without a suggestion; the suggestion stays', async ({ page }) => {
   await boot(page);
   const { answers } = await seedOf();
   const aid = Object.keys(answers)[0], l = answers[aid].lines[0];
@@ -153,7 +153,7 @@ test('Tekrar: Pekiştir next to EN dinle when Zor; 🎤 inside shows a percentag
   await page.fill('#dict', cur.en);
   await page.locator('[data-act="pkCheck"]').click();
   await expect(page.locator('.dres')).toContainText('%100');
-  await expect(page.locator('.dres')).not.toContainText('Anlam');
+  await expect(page.locator('.sugg')).toHaveCount(0); // a result only: no suggested grade inside Pekiştir
   await page.locator('[data-act="pkDone"]').click();
   await expect(page.locator('[data-act="grade"][data-g="1"]')).toHaveClass(/sugg/); // still Zor from the first try
 });
@@ -179,3 +179,35 @@ test('one way out of Pekiştir: ‹ Karta dön, secondary while it runs, primary
   await expect(page.locator('[data-act="introNext"]')).toBeVisible(); // back on the card
 });
 async function runPkEnd(page) { for (let k = 0; k < 3; k++) { await end(page).catch(() => {}); await page.clock.fastForward(20000); } await page.clock.fastForward(30000); }
+
+test('🎤 in Pekiştir draws the same result box as the card: moved and extra words show there too', async ({ page }) => {
+  await boot(page);
+  const { answers } = await seedOf();
+  const long = Object.values(answers).flatMap((a) => a.lines).filter((l) => l.tier === 'ezber' && l.en.split(' ').length > 7);
+  await makeDue(page, answers, long.map((l) => l.id));
+  await page.reload();
+  await page.locator('[data-act="startReview"]').click();
+  for (let k = 0; k < 20 && !(await page.locator('[data-act="dictOpen"]').count()); k++) {
+    await page.evaluate(() => window.__speechEnd()); await page.clock.fastForward(300);
+    if (await page.locator('[data-act="reveal"]').isVisible() && !(await page.locator('[data-act="dictOpen"]').count())) { await page.locator('[data-act="reveal"]').click(); await page.locator('[data-act="grade"][data-g="2"]').click(); }
+  }
+  const cur = (await byTr())[(await card(page).locator('.tr').textContent()).trim()];
+  await page.locator('[data-act="dictOpen"]').click();
+  await page.fill('#dict', zorPart(cur));
+  await page.locator('[data-act="dictCheck"]').click();
+  await page.locator('.row [data-act="pkStart"]').click();
+  await end(page); await page.clock.fastForward(20000); await end(page); await page.clock.fastForward(800);
+  await expect(card(page)).toContainText('3/3');
+  // two words trade places and one word is added
+  const w = cur.en.replace(/[.,!?;:'"]/g, '').split(/\s+/), t = w[1]; w[1] = w[w.length - 2]; w[w.length - 2] = t; w.push('really');
+  const said = w.join(' ');
+  await page.locator('[data-act="dictOpen"]').click();
+  await page.fill('#dict', said);
+  await page.locator('[data-act="pkCheck"]').click();
+  const box = page.locator('.dres');
+  await expect(box).toContainText('Yeri farklı');
+  await expect(box).toContainText('Fazla: really');
+  const same = await page.evaluate(([l, s]) => { const e = document.createElement('div'); e.innerHTML = window.__dict.res(window.__dict.check(l, s), s); return e.textContent; }, [{ en: cur.en, tier: 'ezber', mk: cur.mk || [] }, said]);
+  expect(await box.textContent()).toBe(same);
+  await expect(page.locator('.sugg')).toHaveCount(0);
+});

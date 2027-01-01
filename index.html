@@ -643,6 +643,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "dictRes3.puaniDegistirmez": "(puanı değiştirmez)",
     "dictRes3.kaliptaEksik": "Kalıpta eksik: <b>{esc}</b>{v}",
     "dictRes3.yeriFarkli": "Yeri farklı: <b>{esc}</b>",
+    "dictRes3.yerine": "Yerine: {v}",
     "dictRes3.fazla": "Fazla",
     "dictRes3.farkliYaDaFazla": "Farklı ya da fazla",
     "dictRes3.anlamKontrolEdiliyor": "Anlam kontrol ediliyor…",
@@ -741,8 +742,6 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "SAY_TXT.birlikteSoyle": "Birlikte söyle",
     "SAY_TXT.senSoyle": "Sen söyle",
     "pkView.sonraKontrolEt": "sonra Kontrol et",
-    "pkView.eksik": "Eksik: <b>{esc}</b>",
-    "pkView.sen": "Sen: {esc}",
     "pkView.puanIlkDenemeneGore": "Puan ilk denemene göre kalır.",
     "renderDone.tekrarlarBitti": "Tekrarlar bitti",
     "renderDone.gecildi": "<span class=\"mono\">{skipped}</span> geçildi,",
@@ -1229,6 +1228,7 @@ table.keys tr + tr th, table.keys tr + tr td { border-top: 1px solid var(--rule)
     "helpPanel.sonucBirOneridirPuani": "Sonuç bir <b>öneridir</b>; puanı sen seçersin. Aşağıdaki cümleler yalnız örnektir.",
     "helpPanel.onceAyniBicimYazim": "<b>Önce aynı biçim</b>: yazım farkı hata sayılmaz. Hedef “closes at 5”, dikte “closes at five” yazarsa aynıdır.",
     "helpPanel.ezberSatiriKelimeKelime": "<b>Ezber</b> satırı kelime kelime karşılaştırılır: %94 ve üstü İyi, %70 ve üstü Zor. Mavi kalıptan bir kelime eksikse en fazla Zor. <b>Anlam</b> satırında sıra ve ekler (pan / pans) sorun değil; ana fikir ve terimler yeter.",
+    "helpPanel.yerineTekKelime": "<b>Yerine</b>: bir kelimenin yerinde tek başka kelime söylersen tek satırda görünür. Hedef “<b>and</b> the cooks wash”, sen “<b>also</b> the cooks wash” → <b>Yerine: and → also</b>. Yalnız gösterim böyledir; puan değişmez.",
     "helpPanel.farkliAyniKelimeninBaska": "<b>Farklı</b>: aynı kelimenin başka halini söylersen tek satırda görünür. Hedef “wash the <b>pan</b>”, sen “wash the <b>pans</b>” → <b>Farklı: pan → pans</b>. Yalnız gösterim böyledir; puan yine yukarıdaki kurala göre çıkar. Başka kelimeler <b>Eksik</b> ve <b>Fazla</b> olarak kalır.",
     "helpPanel.duyulduguGibiYazilanIsim": "<b>Duyulduğu gibi yazılan isim</b>: dikte bilmediği bir adı sese göre yazabilir. Hedef “The parts came from <b>Paris</b>”, dikte “the parts came from <b>pairs</b>” → Paris sayılır.",
     "helpPanel.dogruSoylenenKelimeIsme": "<b>Doğru söylenen kelime isme çevrilmez</b> (1): satırın kendi kelimesinin başka hali olduğu gibi kalır. Hedef “The <b>parts</b> came from Paris”, sen “the <b>part</b> came from Paris” → part, Paris yapılmaz; Ezber'de Farklı: parts → part.",
@@ -3137,13 +3137,30 @@ function anyPrep(text, lang) {
   var neg = (L.neg || []).length ? t.some(function (x) { return L.neg.indexOf(x) >= 0; }) : null;
   return { t: out, nums: nums, neg: neg, one: ONE };
 }
-function checkAny(l, said, lang) {
-  var R = anyPrep(l[lang], lang), H = anyPrep(said, lang), ref = R.t, hyp = H.t, n = ref.length, m = hyp.length, i, j, L = [];
-  var eq = function (a, b) { return a === b || (a === '1' && R.one.indexOf(b) >= 0) || (b === '1' && R.one.indexOf(a) >= 0); };
+/* the words of two texts that line up in order (longest common run): hitR[i] / hitH[j] true where they do; at: the pairs in order */
+function lcsHits(ref, hyp, eq) {
+  var n = ref.length, m = hyp.length, i, j, L = [], hitR = [], hitH = [], at = [];
+  eq = eq || function (a, b) { return a === b; };
   for (i = 0; i <= n; i++) L.push(new Uint16Array(m + 1));
   for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = eq(ref[i], hyp[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  var hitR = [], hitH = []; i = 0; j = 0;
-  while (i < n && j < m) { if (eq(ref[i], hyp[j])) { hitR[i] = hitH[j] = true; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  i = 0; j = 0;
+  while (i < n && j < m) { if (eq(ref[i], hyp[j])) { hitR[i] = hitH[j] = true; at.push([i, j]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  return { hitR: hitR, hitH: hitH, at: at };
+}
+/* one word said in place of one other: between two words that line up, exactly one target word is missing and exactly one
+   said word is extra. [[target word, said word], …]; the result box shows them as "Yerine: and → also". Every language. */
+function swapPairs(ref, hyp, eq) {
+  var h = lcsHits(ref, hyp, eq), out = [], pi = -1, pj = -1;
+  h.at.concat([[ref.length, hyp.length]]).forEach(function (p) {
+    if (p[0] - pi === 2 && p[1] - pj === 2) out.push([ref[pi + 1], hyp[pj + 1]]);
+    pi = p[0]; pj = p[1];
+  });
+  return out;
+}
+function checkAny(l, said, lang) {
+  var R = anyPrep(l[lang], lang), H = anyPrep(said, lang), ref = R.t, hyp = H.t, n = ref.length, m = hyp.length;
+  var eq = function (a, b) { return a === b || (a === '1' && R.one.indexOf(b) >= 0) || (b === '1' && R.one.indexOf(a) >= 0); };
+  var lh = lcsHits(ref, hyp, eq), hitR = lh.hitR, hitH = lh.hitH;
   var miss = ref.filter(function (w, k) { return !hitR[k]; }), extra = hyp.filter(function (w, k) { return !hitH[k]; });
   var acc = n ? (n - miss.length) / n : 0, tier = l.tier === 'ezber' ? 'ezber' : 'anlam';
   var grade = acc >= (tier === 'ezber' ? 0.94 : 0.85) ? 2 : acc >= 0.7 ? 1 : 0;
@@ -3157,7 +3174,7 @@ function checkAny(l, said, lang) {
   if (issues.some(function (x) { return x.hard; })) grade = 0;
   var hits = {}; hyp.forEach(function (w) { hits[w] = 1; });
   var mkMiss = (l.mk || []).filter(function (c) { return anyPrep(c, lang).t.some(function (w) { return !hits[w]; }); });
-  return { v: 3, tier: tier, grade: grade, score: Math.round(100 * acc), cov: Math.round(100 * acc), mkMiss: mkMiss, mkAs: [], miss: miss, extra: extra, moved: [], issues: issues, nli: false, con: 0, entF: 1, entB: 1, text: said };
+  return { v: 3, tier: tier, grade: grade, score: Math.round(100 * acc), cov: Math.round(100 * acc), mkMiss: mkMiss, mkAs: [], miss: miss, extra: extra, moved: [], swaps: tier === 'ezber' ? swapPairs(ref, hyp, eq) : [], issues: issues, nli: false, con: 0, entF: 1, entB: 1, text: said };
 }
 function dictRef(text) { var lex = dictLex(), names = dictNameSet(); return dictPrep[text] || (dictPrep[text] = verify3.prepareRef(text, lex, names)); }
 /* what was said, with a synonym group's other forms read as its first form (the form the set's lines use); unchanged if none.
@@ -3187,7 +3204,7 @@ function checkEn(l, said, sig) {
   line._prep = dictRef(l[TGT]); said = synSaid(said, TGT);
   var r = verify3.check(line, said, dictLex(), sig ? { nli: sig } : null, { sim: false });
   var miss = [], extra = [];
-  var moved = [];
+  var moved = [], swaps = line.tier === 'ezber' ? swapPairs(line._prep.tokens, verify3.normalizeSaid(said, line._prep)) : [];
   if (line.tier === 'ezber') {
     r.edits.forEach(function (e) { if (e.op !== 'ins') miss.push(e.ref); if (e.op !== 'del') extra.push(e.said); });
     // a word said, but in another place, shows once as "moved" instead of in both lists
@@ -3196,13 +3213,15 @@ function checkEn(l, said, sig) {
   // a pattern word said in a form so close that the score takes it (a letter more or less): shown as that form, not as missing
   var said1 = verify3.baseTokens(said).filter(function (w) { return !line._prep.vocab[w]; }), mkAs = [];
   r.mkMiss.forEach(function (m) { if (miss.indexOf(m) < 0) for (var k = 0; k < said1.length; k++) if (verify3.alike(m, said1[k])) { mkAs.push([m, said1[k]]); break; } });
-  return { v: 3, tier: line.tier, grade: r.grade, score: Math.round(100 * r.acc), cov: Math.round(100 * r.cov), mkMiss: r.mkMiss, mkAs: mkAs, miss: miss, extra: extra, moved: moved, issues: r.issues, nli: !!sig, con: r.con, entF: r.entF, entB: r.entB, text: text };
+  return { v: 3, tier: line.tier, grade: r.grade, score: Math.round(100 * r.acc), cov: Math.round(100 * r.cov), mkMiss: r.mkMiss, mkAs: mkAs, miss: miss, extra: extra, moved: moved, swaps: swaps, issues: r.issues, nli: !!sig, con: r.con, entF: r.entF, entB: r.entB, text: text };
 }
+/* the meaning model's answer for a result holder: the session (card, Hatırla, quiz) or its Pekiştir (s.pk) */
 function dictNli(s, l, txt) {
   var M = window.__nli; if (!LANGS[TGT].nli || !M || !String(txt).trim() || M.info().state === 'off') return;
+  var live = function () { return (S.sess === s || (S.sess && S.sess.pk === s)) && s.dict && s.dictText === txt; };
   s.dict.pending = true; var t0 = Date.now();
-  M.judge(l[TGT], txt).then(function (sig) { nliTimeAdd(Date.now() - t0); if (S.sess === s && s.dictText === txt) { s.dict = dictCheck3(l, txt, sig); render(); } },
-    function () { if (S.sess === s && s.dict && s.dictText === txt) { s.dict.pending = false; s.dict.nliErr = true; render(); } });
+  M.judge(l[TGT], txt).then(function (sig) { nliTimeAdd(Date.now() - t0); if (live()) { s.dict = dictCheck3(l, txt, sig); render(); } },
+    function () { if (live()) { s.dict.pending = false; s.dict.nliErr = true; render(); } });
 }
 var DICT_ISSUE = {
   number: function (x) { return tm('number.sayiFarkliOlmaliSen', { esc: esc(x.ref), esc2: esc(x.said) }); },
@@ -3213,15 +3232,17 @@ var DICT_ISSUE = {
 };
 /* A missing word and an extra word that are forms of one word show once, as "Farklı: recipe → recipes", on every result box;
    what is left stays missing / extra. Display only: the grade and the percentages do not change. */
-function dictPairs(miss, extra) {
-  var x = extra.slice(), pairs = [], take = function (same) {
+function dictPairs(miss, extra, swaps) {
+  var x = extra.slice(), pairs = [], sw = [], take = function (same, into) {
     miss = miss.filter(function (m) {
-      for (var k = 0; k < x.length; k++) if (same(m, x[k])) { pairs.push([m, x.splice(k, 1)[0]]); return false; }
+      for (var k = 0; k < x.length; k++) if (same(m, x[k])) { into.push([m, x.splice(k, 1)[0]]); return false; }
       return true;
     });
   };
-  take(verify3.stemEq); take(verify3.alike);
-  return { pairs: pairs, miss: miss, extra: x };
+  take(verify3.stemEq, pairs); take(verify3.alike, pairs);
+  // a word said in place of another (swaps from the check): shown once, as "Yerine: and → also"
+  (swaps || []).forEach(function (s) { take(function (m, e) { return m === s[0] && e === s[1]; }, sw); });
+  return { pairs: pairs, swaps: sw, miss: miss, extra: x };
 }
 function dictPairRow(pairs, mkMiss) {
   return !pairs.length ? '' : '<div class="miss">' + tm('dictPairRow.farkli', { v: pairs.slice(0, 8).map(function (p) {
@@ -3238,9 +3259,10 @@ function dictRes3(d, said) {
   else if (d.nli && d.tier !== 'ezber' && d.cov < 100 * verify3.THRESHOLDS.anlamCovGood) h += ('<div class="extra">' + tm('dictRes3.hedeftekiTerimlerinYarisindanAzi') + '</div>');
   else if (d.nli && d.tier !== 'ezber' && d.entB < verify3.THRESHOLDS.anlamEnt) h += ('<div class="extra">' + tm('dictRes3.hedeftekiBilgininBirKismi') + '</div>');
   else if (d.nli && d.tier !== 'ezber' && d.entF < verify3.THRESHOLDS.anlamEnt) h += ('<div class="extra">' + tm('dictRes3.hedefteOlmayanYaDa') + '</div>');
-  var P = dictPairs(d.miss, d.extra); P.pairs = P.pairs.concat(d.mkAs || []);
+  var P = dictPairs(d.miss, d.extra, d.swaps); P.pairs = P.pairs.concat(d.mkAs || []);
   var mkM = (d.mkMiss || []).filter(function (w) { return !P.pairs.some(function (p) { return p[0] === w; }); });
   h += dictPairRow(P.pairs, d.mkMiss);
+  if (P.swaps.length) h += '<div class="miss">' + tm('dictRes3.yerine', { v: P.swaps.slice(0, 8).map(function (p) { return '<b>' + esc(p[0] + ' → ' + p[1]) + '</b>'; }).join(', ') }) + '</div>';
   if (P.miss.length) h += '<div class="miss">' + (d.tier === 'ezber' ? tm('dictRes3.eksik') : tm('dictRes3.eksikTerimler')) + ': <b>' + esc(P.miss.slice(0, 8).join(', ')) + (P.miss.length > 8 ? ' …' : '') + '</b></div>';
   if (mkM.length) h += '<div class="miss">' + tm('dictRes3.kaliptaEksik', { esc: esc(mkM.join(', ')), v: d.tier === 'ezber' ? '' : (' <span class="said">' + tm('dictRes3.puaniDegistirmez') + '</span>') }) + '</div>';
   if (d.moved && d.moved.length) h += '<div class="extra">' + tm('dictRes3.yeriFarkli', { esc: esc(d.moved.slice(0, 8).join(', ')) }) + '</div>';
@@ -4424,8 +4446,7 @@ function pkView(head, it) {
   h += cardFoot(l, p.phase === 'recall' && !p.dictOpen ? cardTimer('pkleft', pkLeft()) : '') + '</article>';
   if (p.phase === 'recall') h += (dictOn() ? dictBox(p, 'pkCheck') : '') + '<div class="row"><button class="btn primary" data-act="pkShow">' + lab('show') + '</button></div>';
   else if (shown) {
-    var P = p.dict && dictPairs(p.dict.miss, p.dict.extra);
-    if (p.dict) h += '<div class="dres"><div><b class="sc ' + scoreCls(p.dict.pct) + '">%' + p.dict.pct + '</b> · ' + (l.tier === 'ezber' ? 'kelime' : 'terim') + ' isabeti</div>' + dictPairRow(P.pairs, p.dict.mkMiss) + (P.miss.length ? '<div class="miss">' + tm('pkView.eksik', { esc: esc(P.miss.slice(0, 8).join(', ')) }) + '</div>' : '') + '<div class="said">' + tm('pkView.sen', { esc: esc(p.dictText) }) + '</div></div>';
+    if (p.dict) h += dictRes(p.dict, p.dictText); // the card's result box; no suggested grade here: the grade stays with the first try
     h += '<div class="row"><button class="btn ghost" data-act="pkStart">' + lab('pkMore') + '</button><button class="btn primary" data-act="pkDone">' + lab('toCard') + '</button></div>';
   } else h += '<div class="row"><button class="btn ghost" data-act="pkDone">' + lab('toCard') + '</button></div>'; // the same way out as at the end; ghost: going back is not the step forward
   return h + '<p class="hint">' + tm('pkView.puanIlkDenemeneGore') + '</p>';
@@ -5615,11 +5636,11 @@ function modelOff(kind, note) {
 /* ---- Hızı ölç: how fast the meaning model is on this phone. Made-up sentence pairs only; the report holds the app
    version, the OS and browser version and timings — no sentences, no names. Only the timings of the last 20 real checks
    (milliseconds) are kept on the device, and only while the model is on. ---- */
-var APP_VER = 'mt-v125'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
+var APP_VER = 'mt-v126'; // = V in sw.js (a test checks); set with dev/tools/release.cjs
 // shown as v0.NN while the core tasks are open; when they are done, main is merged and this becomes v1
 var APP_MAJOR = 1;
 function appVer() { return 'v' + APP_MAJOR + '.' + APP_VER.replace(/^mt-v/, ''); }
-var APP_BUILT = '2026-12-29 20:48'; // UTC, when this version was made (dev/tools/release.cjs)
+var APP_BUILT = '2027-01-01 20:18'; // UTC, when this version was made (dev/tools/release.cjs)
 /* Hızı ölç is hidden; opening the app once with #hiz shows it again (kept on this device until Gizle) */
 var SPEED_UI = I18N.store + '__speed_ui';
 function speedOn() { try { return localStorage.getItem(SPEED_UI) === '1'; } catch (e) { return false; } }
@@ -5868,7 +5889,7 @@ function helpPanel() {
         appHas('skeleton') ? tm('helpPanel.provaDaTamCevaptan') : '', appHas('skeleton') ? tm('helpPanel.nedenUzunCevaptaTakilmanin') : '', tm('helpPanel.tekrarKontrolMulakatVe')].filter(Boolean)) +
       sub(tm('help.aTekrar'), [tm('helpPanel.siraOnceAraligiKisa'), tm('helpPanel.gosterDenOnceYa'), tm('helpPanel.dinleBDekiOk'), tm('helpPanel.hatirlaDaHerZaman')]) +
       sub(tm('help.aKontrol'), [tm('helpPanel.tekrarDakiTrEn'), tm('helpPanel.sonucBirOneridirPuani'), tm('helpPanel.onceAyniBicimYazim'), tm('helpPanel.ezberSatiriKelimeKelime'),
-        tm('helpPanel.farkliAyniKelimeninBaska'), tm('helpPanel.duyulduguGibiYazilanIsim'), tm('helpPanel.dogruSoylenenKelimeIsme'), tm('helpPanel.dogruSoylenenKelimeIsme2'),
+        tm('helpPanel.farkliAyniKelimeninBaska'), tm('helpPanel.yerineTekKelime'), tm('helpPanel.duyulduguGibiYazilanIsim'), tm('helpPanel.dogruSoylenenKelimeIsme'), tm('helpPanel.dogruSoylenenKelimeIsme2'),
         tm('helpPanel.satirdaGecenIfadeBaska'), tm('helpPanel.siniriAdiHicSoylemezsen')]) +
       sub(tm('help.aZor'), [tm('helpPanel.neZamanEklenirTekrar'), tm('helpPanel.neZamanCikarSatiri'), tm('helpPanel.ornekPazartesiTekrarDedin'), tm('helpPanel.nedenZorBirSatir'),
         tm('helpPanel.ayrintiHerZorlanmaPuan')]) +
@@ -5908,8 +5929,7 @@ var ACT = {
     var t = document.getElementById('dict'), txt = t ? t.value : p.dictText;
     if (!txt || !txt.trim()) { toast(tm('pkCheck.onceSoyleYaDa')); dictFocus(); return; }
     try { if (t) t.blur(); } catch (e) {}
-    var d = dictCheck3(pkItem().l, txt);
-    p.dictText = txt; p.dict = { pct: d.tier === 'ezber' ? d.score : d.cov, miss: d.miss, extra: d.extra, mkMiss: d.mkMiss }; pkShow();
+    var l = pkItem().l; p.dictText = txt; p.dict = dictCheck3(l, txt); dictNli(p, l, txt); pkShow();
   },
   // 🎤 on Hatırla: the percentage and missing words only; no grade suggestion, nothing written to the schedule
   recCheck: function () {
