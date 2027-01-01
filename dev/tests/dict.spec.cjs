@@ -66,9 +66,29 @@ test('🎤 result: a word said in another form is one "Farklı" row, not missing
   expect(r.rows).toEqual(['Farklı: pan → pans (kalıpta)']);
   expect(r.miss).toEqual(['pan']); expect(r.extra).toEqual(['pans']); // grading data unchanged
   r = await run(l, 'cooks follow the recipes before the windows open');
-  expect(r.rows).toEqual(['Farklı: recipe → recipes (kalıpta)', 'Eksik: the, doors', 'Fazla: windows']);
+  expect(r.rows).toEqual(['Farklı: recipe → recipes (kalıpta)', 'Yerine: doors → windows', 'Eksik: the']);
   r = await run(l, 'the cooks follow the before the doors open');
   expect(r.rows).toEqual(['Eksik: recipe', 'Kalıpta eksik: recipe']);
   r = await run({ en: 'The careful cook waited outside.', tier: 'anlam', mk: [] }, 'the carefully cook waited outside');
   expect(r.rows.filter((x) => /^(Farklı|Eksik)/.test(x))).toEqual(['Farklı: careful → carefully']);
+});
+
+test('🎤 result: one word said in place of another is one "Yerine" row, in every language; the score stays', async ({ page }) => {
+  await page.goto(PAGE);
+  await page.waitForFunction(() => window.__dict && typeof window.__dict.res === 'function');
+  const rows = (d, said) => page.evaluate(([d, said]) => { const e = document.createElement('div'); e.innerHTML = window.__dict.res(d, said); return [...e.querySelectorAll('.miss, .extra')].map((x) => x.textContent); }, [d, said]);
+  // English rules (ezber): the alignment says which word stood in for which
+  let said = 'also the cooks wash pan';
+  let d = await page.evaluate(([l, s]) => window.__dict.check(l, s), [{ en: 'And the cooks wash the pan.', tier: 'ezber', mk: [] }, said]);
+  expect(await rows(d, said)).toEqual(['Yerine: and → also', 'Eksik: the']);
+  expect(d.miss).toEqual(['and', 'the']); expect(d.extra).toEqual(['also']); expect(d.score).toBeLessThan(100); // grading data unchanged
+  // two words in place of one are not a swap
+  said = 'the cooks rinse and dry the pan';
+  d = await page.evaluate(([l, s]) => window.__dict.check(l, s), [{ en: 'The cooks wash the pan.', tier: 'ezber', mk: [] }, said]);
+  expect((await rows(d, said)).filter((x) => x.startsWith('Yerine'))).toEqual([]);
+  // the general check (other languages): a single word in the same gap
+  said = 'los cocineros limpian la sartén dos veces';
+  d = await page.evaluate(([l, s]) => window.__dict.any(l, s, 'es'), [{ es: 'Los cocineros lavan la sartén dos veces.', tier: 'ezber', mk: [] }, said]);
+  expect(await rows(d, said)).toEqual(['Yerine: lavan → limpian']);
+  expect(d.miss).toEqual(['lavan']); expect(d.extra).toEqual(['limpian']);
 });
